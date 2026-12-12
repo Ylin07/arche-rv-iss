@@ -83,7 +83,7 @@ void trap_raise(cpu_t *cpu, u64 cause, u64 tval)
 
 void trap_xret(cpu_t *cpu, priv_t from)
 {
-    if (cpu->priv < from) {
+    if (cpu->priv < from || (from == PRIV_S && cpu->priv == PRIV_S && BITS(CSR_R(cpu, C_MSTATUS), F_TSR))) {
         trap_raise(cpu, EXC_ILLEGAL_INST, 0);
         return;
     }

@@ -19,9 +19,11 @@ static u64 exec_sys_priv(cpu_t *cpu, u32 inst, u64 next_pc)
           trap_xret(cpu, PRIV_M);
           return cpu->pc);
     // WFI
-    MATCH(0x10500073, (void)0);
+    MATCH(0x10500073,
+          if (cpu->priv < PRIV_M && BITS(CSR_R(cpu, C_MSTATUS), F_TW)) trap_raise(cpu, EXC_ILLEGAL_INST, inst));
     // SFENCE.VMA
-    MATCH(0x12000073, (void)0);
+    MATCH(0x12000073,
+          if (cpu->priv == PRIV_U || (cpu->priv == PRIV_S && BITS(CSR_R(cpu, C_MSTATUS), F_TVM))) trap_raise(cpu, EXC_ILLEGAL_INST, inst));
     DEFAULT(trap_raise(cpu, EXC_ILLEGAL_INST, inst));
     }
 

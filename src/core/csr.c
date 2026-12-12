@@ -5,6 +5,7 @@ bool csr_op(cpu_t *cpu, u16 csr, u64 *rval, u64 wval, u8 op)
     if (csr >= 4096) return false;
 
     if (cpu->priv < CSR_PRIV(csr) || (CSR_RO(csr) && op != 0)) return false;
+    if (csr == C_SATP && cpu->priv == PRIV_S && BITS(CSR_R(cpu, C_MSTATUS), F_TVM)) return false;
 
     u64 old = CSR_R(cpu, csr);
 

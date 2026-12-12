@@ -37,8 +37,10 @@ enum {
 #define MISA_VAL ((2ULL << 62) | (1ULL << ('I' - 'A')) | (1ULL << ('M' - 'A')) | \
                   (1ULL << ('A' - 'A')) | (1ULL << ('S' - 'A')) | (1ULL << ('U' - 'A')))
 
+#define MSTATUS_XL_MASK ((3ULL << 32) | (3ULL << 34))
+#define MSTATUS_XL_VAL  ((2ULL << 32) | (2ULL << 34))
 #define SSTATUS_MASK \
-    ((1ULL << 1) | (1ULL << 5) | (1ULL << 8) | (3ULL << 13) | (3ULL << 15) | (1ULL << 18) | (1ULL << 19))
+    ((1ULL << 1) | (1ULL << 5) | (1ULL << 8) | (3ULL << 13) | (3ULL << 15) | (1ULL << 18) | (1ULL << 19) | (3ULL << 32))
 
 #define SIE_MASK ((1ULL << 1) | (1ULL << 5) | (1ULL << 9))
 #define SIP_MASK SIE_MASK
@@ -69,7 +71,9 @@ static inline u64 csr_read(const cpu_t *cpu, u16 csr)
     case C_MHARTID: return cpu->hartid;
     }
 
-    return cpu->csrs[target] & mask;
+    u64 val = cpu->csrs[target];
+    if (target == C_MSTATUS) val = (val & ~MSTATUS_XL_MASK) | MSTATUS_XL_VAL;
+    return val & mask;
 }
 
 static inline void csr_write(cpu_t *cpu, u16 csr, u64 val)
@@ -90,6 +94,9 @@ static inline void csr_write(cpu_t *cpu, u16 csr, u64 val)
 #define F_MPRV 17, 17
 #define F_SUM  18, 18
 #define F_MXR  19, 19
+#define F_TVM  20, 20
+#define F_TW   21, 21
+#define F_TSR  22, 22
 
 // Fields and modes in SATP
 #define F_SATP_MODE 63, 60
