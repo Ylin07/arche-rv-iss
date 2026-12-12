@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-u64 bin_load(const char *path, u64 paddr)
+u64 bin_load(const char *path, u64 pa)
 {
     FILE *f = fopen(path, "rb");
     long  n;
@@ -24,7 +24,7 @@ u64 bin_load(const char *path, u64 paddr)
         return 0;
     }
     fclose(f);
-    mem_load(paddr, p, (u64)n);
+    mem_load(pa, p, (u64)n);
     free(p);
     return (u64)n;
 }

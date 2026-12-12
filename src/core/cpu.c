@@ -11,7 +11,7 @@ void cpu_reset(cpu_t *cpu, u64 reset_pc)
 {
     memset(cpu, 0, sizeof(*cpu));
     cpu->pc   = reset_pc;
-    cpu->priv = M;
+    cpu->priv = PRIV_M;
 }
 
 void cpu_step(cpu_t *cpu)
@@ -19,7 +19,7 @@ void cpu_step(cpu_t *cpu)
     cpu->trapped = false;
     cpu->cycle++;
 
-    if (cpu_check_interrupt(cpu)) return;
+    if (trap_check_interrupt(cpu)) return;
 
     u32 inst    = mem_read32(cpu->pc);
     u64 next_pc = isa_exec(cpu, inst);

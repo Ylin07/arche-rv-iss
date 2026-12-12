@@ -12,7 +12,7 @@
         s     = BITS_SET(s, F_##P##IE, 0);                   \
         s     = BITS_SET(s, F_##P##PP, cpu->priv);           \
         CSR_W(cpu, C_##P##STATUS, s);                        \
-        cpu->priv = P;                                       \
+        cpu->priv = PRIV_##P;                                \
         u64 vec   = CSR_R(cpu, C_##P##TVEC);                 \
         cpu->pc   = vec & ~3ULL;                             \
         if ((vec & 3) == 1 && (cause & INTERRUPT_BIT))       \
@@ -25,7 +25,7 @@
         cpu->priv = (priv_t)BITS(s, F_##P##PP);                  \
         s         = BITS_SET(s, F_##P##IE, BITS(s, F_##P##PIE)); \
         s         = BITS_SET(s, F_##P##PIE, 1);                  \
-        s         = BITS_SET(s, F_##P##PP, U);                   \
+        s         = BITS_SET(s, F_##P##PP, PRIV_U);              \
         CSR_W(cpu, C_##P##STATUS, s);                            \
         cpu->pc = CSR_R(cpu, C_##P##EPC);                        \
     } while (0)
@@ -36,10 +36,10 @@ static inline priv_t trap_target(const cpu_t *cpu, u64 cause)
     u64  code      = cause & ~INTERRUPT_BIT;
     u64  deleg     = interrupt ? CSR_R(cpu, C_MIDELEG) : CSR_R(cpu, C_MEDELEG);
 
-    return (cpu->priv < M && code < 64 && ((deleg >> code) & 1)) ? S : M;
+    return (cpu->priv < PRIV_M && code < 64 && ((deleg >> code) & 1)) ? PRIV_S : PRIV_M;
 }
 
-bool cpu_check_interrupt(cpu_t *cpu)
+bool trap_check_interrupt(cpu_t *cpu)
 {
     u64 ready = CSR_R(cpu, C_MIP) & CSR_R(cpu, C_MIE);
     if (!ready) return false;
@@ -47,38 +47,38 @@ bool cpu_check_interrupt(cpu_t *cpu)
     u64 s     = CSR_R(cpu, C_MSTATUS);
     u64 deleg = CSR_R(cpu, C_MIDELEG);
 
-    u64 m_mask  = (cpu->priv < M || (cpu->priv == M && BITS(s, F_MIE))) ? ~deleg : 0;
-    u64 s_mask  = (cpu->priv < S || (cpu->priv == S && BITS(s, F_SIE))) ? deleg : 0;
+    u64 m_mask  = (cpu->priv < PRIV_M || (cpu->priv == PRIV_M && BITS(s, F_MIE))) ? ~deleg : 0;
+    u64 s_mask  = (cpu->priv < PRIV_S || (cpu->priv == PRIV_S && BITS(s, F_SIE))) ? deleg : 0;
     u64 pending = ready & (m_mask | s_mask);
 
     for (unsigned i = 0; i < sizeof(IRQ_PRIO); i++) {
         u8 code = IRQ_PRIO[i];
         if (pending & (1ULL << code)) {
-            cpu_trap(cpu, INTERRUPT_BIT | code, 0);
+            trap_raise(cpu, INTERRUPT_BIT | code, 0);
             return true;
         }
     }
     return false;
 }
 
-void cpu_trap(cpu_t *cpu, u64 cause, u64 tval)
+void trap_raise(cpu_t *cpu, u64 cause, u64 tval)
 {
     cpu->trapped = true;
-    if (trap_target(cpu, cause) == S) {
+    if (trap_target(cpu, cause) == PRIV_S) {
         TRAP_ENTER(S);
     } else {
         TRAP_ENTER(M);
     }
 }
 
-void cpu_xret(cpu_t *cpu, priv_t from)
+void trap_xret(cpu_t *cpu, priv_t from)
 {
     if (cpu->priv < from) {
-        cpu_trap(cpu, ILLEGAL_INSN, 0);
+        trap_raise(cpu, EXC_ILLEGAL_INST, 0);
         return;
     }
 
-    if (from == S) {
+    if (from == PRIV_S) {
         TRAP_RETURN(S);
     } else {
         TRAP_RETURN(M);

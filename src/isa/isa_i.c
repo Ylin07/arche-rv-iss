@@ -25,7 +25,7 @@ u64 exec_branch(cpu_t *cpu, u32 inst, u64 next_pc)
 
     u64 target = cpu->pc + IMM_B;
     if (target & 3) {
-        cpu_trap(cpu, INST_ADDR_MISALIGNED, target);
+        trap_raise(cpu, EXC_INST_ADDR_MISALIGNED, target);
         return cpu->pc;
     }
     return target;
@@ -35,19 +35,19 @@ void exec_load(cpu_t *cpu, u32 inst)
 {
     switch (F3) {
     // LB
-    MATCH(0x0, SET_RD((i8)mem_read8(PA_I)));
+    MATCH(0x0, SET_RD((i8)mem_read8(VA_I)));
     // LH
-    MATCH(0x1, SET_RD((i16)mem_read16(PA_I)));
+    MATCH(0x1, SET_RD((i16)mem_read16(VA_I)));
     // LW
-    MATCH(0x2, SET_RD((i32)mem_read32(PA_I)));
+    MATCH(0x2, SET_RD((i32)mem_read32(VA_I)));
     // LD
-    MATCH(0x3, SET_RD(mem_read64(PA_I)));
+    MATCH(0x3, SET_RD(mem_read64(VA_I)));
     // LBU
-    MATCH(0x4, SET_RD((u64)mem_read8(PA_I)));
+    MATCH(0x4, SET_RD((u64)mem_read8(VA_I)));
     // LHU
-    MATCH(0x5, SET_RD((u64)mem_read16(PA_I)));
+    MATCH(0x5, SET_RD((u64)mem_read16(VA_I)));
     // LWU
-    MATCH(0x6, SET_RD((u64)mem_read32(PA_I)));
+    MATCH(0x6, SET_RD((u64)mem_read32(VA_I)));
     DEFAULT((void)0);
     }
 }
@@ -57,13 +57,13 @@ void exec_store(cpu_t *cpu, u32 inst)
     cpu->res_valid = false;
     switch (F3) {
     // SB
-    MATCH(0x0, mem_write8(PA_S, (u8)RS2));
+    MATCH(0x0, mem_write8(VA_S, (u8)RS2));
     // SH
-    MATCH(0x1, mem_write16(PA_S, (u16)RS2));
+    MATCH(0x1, mem_write16(VA_S, (u16)RS2));
     // SW
-    MATCH(0x2, mem_write32(PA_S, (u32)RS2));
+    MATCH(0x2, mem_write32(VA_S, (u32)RS2));
     // SD
-    MATCH(0x3, mem_write64(PA_S, (u64)RS2));
+    MATCH(0x3, mem_write64(VA_S, (u64)RS2));
     DEFAULT((void)0);
     }
 }

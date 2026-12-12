@@ -26,12 +26,12 @@ static u64 amo_calc(u64 old, u64 src, bool is_signed, u32 op)
 
 void exec_op_a(cpu_t *cpu, u32 inst)
 {
-    u64 addr = PA_A;
+    u64 addr = VA_A;
 
     switch (F3) {
     case 0x2: {
         if (addr & 0x3) {
-            cpu_trap(cpu, (F5 == 0x2) ? 4 : 6, addr); // 4: Load, 6: Store/AMO misaligned
+            trap_raise(cpu, (F5 == 0x2) ? EXC_LOAD_ADDR_MISALIGNED : EXC_STORE_ADDR_MISALIGNED, addr);
             return;
         }
         // LR.W
@@ -77,7 +77,7 @@ void exec_op_a(cpu_t *cpu, u32 inst)
         // AMOMAXU.W
         MATCH(0x1c, res = amo_calc(old, src, false, 6));
         DEFAULT(
-            cpu_trap(cpu, ILLEGAL_INSN, inst);
+            trap_raise(cpu, EXC_ILLEGAL_INST, inst);
             return);
         }
         mem_write32(addr, res);
@@ -88,7 +88,7 @@ void exec_op_a(cpu_t *cpu, u32 inst)
 
     case 0x3: {
         if (addr & 0x7) {
-            cpu_trap(cpu, (F5 == 0x2) ? 4 : 6, addr);
+            trap_raise(cpu, (F5 == 0x2) ? EXC_LOAD_ADDR_MISALIGNED : EXC_STORE_ADDR_MISALIGNED, addr);
             return;
         }
         // LR.D
@@ -134,7 +134,7 @@ void exec_op_a(cpu_t *cpu, u32 inst)
         // AMOMAXU.D
         MATCH(0x1c, res = amo_calc(old, src, false, 6));
         DEFAULT(
-            cpu_trap(cpu, ILLEGAL_INSN, inst);
+            trap_raise(cpu, EXC_ILLEGAL_INST, inst);
             return);
         }
         mem_write64(addr, res);
@@ -143,6 +143,6 @@ void exec_op_a(cpu_t *cpu, u32 inst)
         break;
     }
 
-    DEFAULT(cpu_trap(cpu, ILLEGAL_INSN, inst));
+    DEFAULT(trap_raise(cpu, EXC_ILLEGAL_INST, inst));
     }
 }

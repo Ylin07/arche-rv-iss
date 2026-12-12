@@ -4,9 +4,9 @@
 
 // CPU modes
 typedef enum {
-    U = 0b00,
-    S = 0b01,
-    M = 0b11,
+    PRIV_U = 0b00,
+    PRIV_S = 0b01,
+    PRIV_M = 0b11,
 } priv_t;
 
 typedef struct cpu {

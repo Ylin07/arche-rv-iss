@@ -4,16 +4,16 @@
 #include "rv/mem.h"
 #include "rv/trap.h"
 
-u64 va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
+u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
 {
     u64    status = CSR_R(cpu, C_MSTATUS);
     u64    satp   = CSR_R(cpu, C_SATP);
     u64    mode   = BITS(satp, F_SATP_MODE);
     priv_t priv   = cpu->priv;
 
-    if (priv == M && access != MMU_FETCH && BITS(status, F_MPRV)) priv = (priv_t)BITS(status, F_MPP);
+    if (priv == PRIV_M && access != MMU_FETCH && BITS(status, F_MPRV)) priv = (priv_t)BITS(status, F_MPP);
 
-    if (priv == M || mode == SATP_BARE) return va;
+    if (priv == PRIV_M || mode == SATP_BARE) return va;
 
     if (mode != SATP_SV39 || (u64)SEXT(va, 39) != va) goto page_fault;
 
@@ -33,8 +33,8 @@ u64 va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
             continue;
         }
 
-        if (priv == U && !(pte & PTE_U)) goto page_fault;
-        if (priv == S && (pte & PTE_U) && (access == MMU_FETCH || !BITS(status, F_SUM))) goto page_fault;
+        if (priv == PRIV_U && !(pte & PTE_U)) goto page_fault;
+        if (priv == PRIV_S && (pte & PTE_U) && (access == MMU_FETCH || !BITS(status, F_SUM))) goto page_fault;
 
         switch (access) {
         case MMU_FETCH:
@@ -59,16 +59,16 @@ u64 va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
     }
 
 page_fault:
-    cpu_trap(cpu,
-             access == MMU_FETCH ? INST_PAGE_FAULT
-                                 : (access == MMU_LOAD ? LOAD_PAGE_FAULT : STORE_PAGE_FAULT),
-             va);
+    trap_raise(cpu,
+               access == MMU_FETCH ? EXC_INST_PAGE_FAULT
+                                   : (access == MMU_LOAD ? EXC_LOAD_PAGE_FAULT : EXC_STORE_PAGE_FAULT),
+               va);
     return PA_INVALID;
 
 access_fault:
-    cpu_trap(cpu,
-             access == MMU_FETCH ? INST_ACCESS_FAULT
-                                 : (access == MMU_LOAD ? LOAD_ACCESS_FAULT : STORE_ACCESS_FAULT),
-             va);
+    trap_raise(cpu,
+               access == MMU_FETCH ? EXC_INST_ACCESS_FAULT
+                                   : (access == MMU_LOAD ? EXC_LOAD_ACCESS_FAULT : EXC_STORE_ACCESS_FAULT),
+               va);
     return PA_INVALID;
 }

@@ -25,9 +25,9 @@
                        (BITS(inst, 20, 20) << 11) | (BITS(inst, 30, 21) << 1), \
                    21)
 
-#define PA_I (RS1 + IMM_I)
-#define PA_S (RS1 + IMM_S)
-#define PA_A (RS1)
+#define VA_I (RS1 + IMM_I)
+#define VA_S (RS1 + IMM_S)
+#define VA_A (RS1)
 
 #define MATCH(pattern, expr) \
     case (pattern): expr; break

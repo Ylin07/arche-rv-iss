@@ -19,4 +19,4 @@ typedef enum {
 
 #define PA_INVALID UINT64_MAX
 
-u64 va2pa(cpu_t *cpu, u64 va, mmu_access_t access);
+u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access);

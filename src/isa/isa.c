@@ -52,7 +52,7 @@ u64 isa_exec(cpu_t *cpu, u32 inst)
     // ILLEGAL INST
     DEFAULT(
         {
-            cpu_trap(cpu, ILLEGAL_INSN, inst);
+            trap_raise(cpu, EXC_ILLEGAL_INST, inst);
             next_pc = cpu->pc;
         });
     }
@@ -60,6 +60,6 @@ u64 isa_exec(cpu_t *cpu, u32 inst)
     return next_pc;
 
 misaligned:
-    cpu_trap(cpu, INST_ADDR_MISALIGNED, target);
+    trap_raise(cpu, EXC_INST_ADDR_MISALIGNED, target);
     return cpu->pc;
 }

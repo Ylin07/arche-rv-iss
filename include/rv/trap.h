@@ -26,25 +26,25 @@ static const u8 IRQ_PRIO[] = {
 
 // Trap causes
 enum {
-    INST_ADDR_MISALIGNED = 0,
-    INST_ACCESS_FAULT    = 1,
-    ILLEGAL_INSN         = 2,
-    BREAKPOINT           = 3,
+    EXC_INST_ADDR_MISALIGNED = 0,
+    EXC_INST_ACCESS_FAULT    = 1,
+    EXC_ILLEGAL_INST         = 2,
+    EXC_BREAKPOINT           = 3,
 
-    LOAD_ADDR_MISALIGNED  = 4,
-    LOAD_ACCESS_FAULT     = 5,
-    STORE_ADDR_MISALIGNED = 6,
-    STORE_ACCESS_FAULT    = 7,
+    EXC_LOAD_ADDR_MISALIGNED  = 4,
+    EXC_LOAD_ACCESS_FAULT     = 5,
+    EXC_STORE_ADDR_MISALIGNED = 6,
+    EXC_STORE_ACCESS_FAULT    = 7,
 
-    ECALL_BASE = 8,
+    EXC_ECALL_BASE = 8,
 
-    INST_PAGE_FAULT  = 12,
-    LOAD_PAGE_FAULT  = 13,
-    STORE_PAGE_FAULT = 15,
+    EXC_INST_PAGE_FAULT  = 12,
+    EXC_LOAD_PAGE_FAULT  = 13,
+    EXC_STORE_PAGE_FAULT = 15,
 };
 
 // clang-format off
-void cpu_trap           (cpu_t *cpu, u64 cause, u64 tval);
-void cpu_xret           (cpu_t *cpu, priv_t from);
-bool cpu_check_interrupt(cpu_t *cpu);
+void trap_raise          (cpu_t *cpu, u64 cause, u64 tval);
+void trap_xret           (cpu_t *cpu, priv_t from);
+bool trap_check_interrupt(cpu_t *cpu);
 // clang-format on
