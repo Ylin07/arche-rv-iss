@@ -14,16 +14,6 @@ enum {
     IRQ_MEIP = 11,
 };
 
-// interrupt priority
-static const u8 IRQ_PRIO[] = {
-    IRQ_MEIP,
-    IRQ_MSIP,
-    IRQ_MTIP,
-    IRQ_SEIP,
-    IRQ_SSIP,
-    IRQ_STIP,
-};
-
 // Trap causes
 enum {
     EXC_INST_ADDR_MISALIGNED = 0,

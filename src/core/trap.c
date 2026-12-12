@@ -39,6 +39,16 @@ static inline priv_t trap_target(const cpu_t *cpu, u64 cause)
     return (cpu->priv < PRIV_M && code < 64 && ((deleg >> code) & 1)) ? PRIV_S : PRIV_M;
 }
 
+// interrupt priority
+static const u8 IRQ_PRIO[] = {
+    IRQ_MEIP,
+    IRQ_MSIP,
+    IRQ_MTIP,
+    IRQ_SEIP,
+    IRQ_SSIP,
+    IRQ_STIP,
+};
+
 bool trap_check_interrupt(cpu_t *cpu)
 {
     u64 ready = CSR_R(cpu, C_MIP) & CSR_R(cpu, C_MIE);
