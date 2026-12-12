@@ -24,125 +24,84 @@ static u64 amo_calc(u64 old, u64 src, bool is_signed, u32 op)
     }
 }
 
+static void exec_amo(cpu_t *cpu, u32 inst, bool is_word)
+{
+    u64 addr  = VA_A;
+    u64 align = is_word ? 0x3 : 0x7;
+
+    if (addr & align) {
+        trap_raise(cpu, (F5 == 0x2) ? EXC_LOAD_ADDR_MISALIGNED : EXC_STORE_ADDR_MISALIGNED, addr);
+        return;
+    }
+
+    // LR.W / LR.D
+    if (F5 == 0x2) {
+        cpu->res_addr  = addr;
+        cpu->res_valid = true;
+        SET_RD(is_word ? (u64)(i64)(i32)mem_read32(addr) : mem_read64(addr));
+        return;
+    }
+
+    // SC.W / SC.D
+    if (F5 == 0x3) {
+        if (cpu->res_valid && cpu->res_addr == addr) {
+            if (is_word)
+                mem_write32(addr, (u32)RS2);
+            else
+                mem_write64(addr, RS2);
+            SET_RD(0);
+        } else {
+            SET_RD(1);
+        }
+        cpu->res_valid = false;
+        return;
+    }
+
+    // AMO.W / AMO.D
+    u64 old   = is_word ? (u64)mem_read32(addr) : mem_read64(addr);
+    u64 src   = is_word ? (u64)(u32)RS2 : RS2;
+    u64 s_old = is_word ? (u64)(i64)(i32)old : old;
+    u64 s_src = is_word ? (u64)(i64)(i32)src : src;
+    u64 res;
+
+    switch (F5) {
+    // AMOSWAP
+    MATCH(0x01, res = amo_calc(old, src, true, 0));
+    // AMOADD
+    MATCH(0x00, res = amo_calc(old, src, true, 1));
+    // AMOXOR
+    MATCH(0x04, res = amo_calc(old, src, true, 2));
+    // AMOAND
+    MATCH(0x0c, res = amo_calc(old, src, true, 3));
+    // AMOOR
+    MATCH(0x08, res = amo_calc(old, src, true, 4));
+    // AMOMIN
+    MATCH(0x10, res = amo_calc(s_old, s_src, true, 5));
+    // AMOMAX
+    MATCH(0x14, res = amo_calc(s_old, s_src, true, 6));
+    // AMOMINU
+    MATCH(0x18, res = amo_calc(old, src, false, 5));
+    // AMOMAXU
+    MATCH(0x1c, res = amo_calc(old, src, false, 6));
+    DEFAULT(
+        trap_raise(cpu, EXC_ILLEGAL_INST, inst);
+        return);
+    }
+
+    if (is_word)
+        mem_write32(addr, (u32)res);
+    else
+        mem_write64(addr, res);
+
+    cpu->res_valid = false;
+    SET_RD(s_old);
+}
+
 void exec_op_a(cpu_t *cpu, u32 inst)
 {
-    u64 addr = VA_A;
-
     switch (F3) {
-    case 0x2: {
-        if (addr & 0x3) {
-            trap_raise(cpu, (F5 == 0x2) ? EXC_LOAD_ADDR_MISALIGNED : EXC_STORE_ADDR_MISALIGNED, addr);
-            return;
-        }
-        // LR.W
-        if (F5 == 0x2) {
-            cpu->res_addr  = addr;
-            cpu->res_valid = true;
-            SET_RD((i64)(i32)mem_read32(addr));
-            return;
-        }
-        // SC.W
-        if (F5 == 0x3) {
-            if (cpu->res_valid && cpu->res_addr == addr) {
-                mem_write32(addr, (u32)RS2);
-                SET_RD(0);
-            } else {
-                SET_RD(1);
-            }
-            cpu->res_valid = false;
-            return;
-        }
-        // AMO.W
-        u32 old = mem_read32(addr);
-        u32 src = (u32)RS2;
-        u32 res;
-
-        switch (F5) {
-        // AMOSWAP.W
-        MATCH(0x01, res = amo_calc(old, src, true, 0));
-        // AMOADD.W
-        MATCH(0x00, res = amo_calc(old, src, true, 1));
-        // AMOXOR.W
-        MATCH(0x04, res = amo_calc(old, src, true, 2));
-        // AMOAND.W
-        MATCH(0x0c, res = amo_calc(old, src, true, 3));
-        // AMOOR.W
-        MATCH(0x08, res = amo_calc(old, src, true, 4));
-        // AMOMIN.W
-        MATCH(0x10, res = amo_calc((i32)old, (i32)src, true, 5));
-        // AMOMAX.W
-        MATCH(0x14, res = amo_calc((i32)old, (i32)src, true, 6));
-        // AMOMINU.W
-        MATCH(0x18, res = amo_calc(old, src, false, 5));
-        // AMOMAXU.W
-        MATCH(0x1c, res = amo_calc(old, src, false, 6));
-        DEFAULT(
-            trap_raise(cpu, EXC_ILLEGAL_INST, inst);
-            return);
-        }
-        mem_write32(addr, res);
-        cpu->res_valid = false;
-        SET_RD((i64)(i32)old);
-        break;
-    }
-
-    case 0x3: {
-        if (addr & 0x7) {
-            trap_raise(cpu, (F5 == 0x2) ? EXC_LOAD_ADDR_MISALIGNED : EXC_STORE_ADDR_MISALIGNED, addr);
-            return;
-        }
-        // LR.D
-        if (F5 == 0x2) {
-            cpu->res_addr  = addr;
-            cpu->res_valid = true;
-            SET_RD(mem_read64(addr));
-            return;
-        }
-        // SC.D
-        if (F5 == 0x3) {
-            if (cpu->res_valid && cpu->res_addr == addr) {
-                mem_write64(addr, (u64)RS2);
-                SET_RD(0);
-            } else {
-                SET_RD(1);
-            }
-            cpu->res_valid = false;
-            return;
-        }
-        // AMO.D
-        u64 old = mem_read64(addr);
-        u64 src = (u64)RS2;
-        u64 res;
-
-        switch (F5) {
-        // AMOSWAP.D
-        MATCH(0x01, res = amo_calc(old, src, true, 0));
-        // AMOADD.D
-        MATCH(0x00, res = amo_calc(old, src, true, 1));
-        // AMOXOR.D
-        MATCH(0x04, res = amo_calc(old, src, true, 2));
-        // AMOAND.D
-        MATCH(0x0c, res = amo_calc(old, src, true, 3));
-        // AMOOR.D
-        MATCH(0x08, res = amo_calc(old, src, true, 4));
-        // AMOMIN.D
-        MATCH(0x10, res = amo_calc(old, src, true, 5));
-        // AMOMAX.D
-        MATCH(0x14, res = amo_calc(old, src, true, 6));
-        // AMOMINU.D
-        MATCH(0x18, res = amo_calc(old, src, false, 5));
-        // AMOMAXU.D
-        MATCH(0x1c, res = amo_calc(old, src, false, 6));
-        DEFAULT(
-            trap_raise(cpu, EXC_ILLEGAL_INST, inst);
-            return);
-        }
-        mem_write64(addr, res);
-        cpu->res_valid = false;
-        SET_RD(old);
-        break;
-    }
-
+    MATCH(0x2, exec_amo(cpu, inst, true));
+    MATCH(0x3, exec_amo(cpu, inst, false));
     DEFAULT(trap_raise(cpu, EXC_ILLEGAL_INST, inst));
     }
 }

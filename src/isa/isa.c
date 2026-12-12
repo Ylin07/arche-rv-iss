@@ -3,10 +3,19 @@
 #include "rv/trap.h"
 #include "rv/types.h"
 
+static u64 exec_jmp(cpu_t *cpu, u32 inst, u64 target, u64 next_pc)
+{
+    if (target & 3) {
+        trap_raise(cpu, EXC_INST_ADDR_MISALIGNED, target);
+        return cpu->pc;
+    }
+    SET_RD(next_pc);
+    return target;
+}
+
 u64 isa_exec(cpu_t *cpu, u32 inst)
 {
     u64 next_pc = cpu->pc + 4;
-    u64 target;
 
     switch (BITS(inst, 6, 0)) {
     // LUI
@@ -14,21 +23,9 @@ u64 isa_exec(cpu_t *cpu, u32 inst)
     // AUIPC
     MATCH(0x17, SET_RD(cpu->pc + IMM_U));
     // JAL
-    MATCH(0x6F,
-          {
-              target = cpu->pc + IMM_J;
-              if (target & 3) goto misaligned;
-              SET_RD(next_pc);
-              next_pc = target;
-          });
+    MATCH(0x6F, next_pc = exec_jmp(cpu, inst, cpu->pc + IMM_J, next_pc));
     // JALR
-    MATCH(0x67,
-          {
-              target = (RS1 + IMM_I) & ~1ULL;
-              if (target & 3) goto misaligned;
-              SET_RD(next_pc);
-              next_pc = target;
-          });
+    MATCH(0x67, next_pc = exec_jmp(cpu, inst, (RS1 + IMM_I) & ~1ULL, next_pc));
     // BRANCH
     MATCH(0x63, next_pc = exec_branch(cpu, inst, next_pc));
     // LOAD
@@ -50,16 +47,8 @@ u64 isa_exec(cpu_t *cpu, u32 inst)
     // FENCE / FENCE.I
     MATCH(0x0F, (void)0);
     // ILLEGAL INST
-    DEFAULT(
-        {
-            trap_raise(cpu, EXC_ILLEGAL_INST, inst);
-            next_pc = cpu->pc;
-        });
+    DEFAULT(trap_raise(cpu, EXC_ILLEGAL_INST, inst));
     }
 
-    return next_pc;
-
-misaligned:
-    trap_raise(cpu, EXC_INST_ADDR_MISALIGNED, target);
-    return cpu->pc;
+    return cpu->trapped ? cpu->pc : next_pc;
 }

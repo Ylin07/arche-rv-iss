@@ -26,6 +26,6 @@ int main(int argc, char **argv)
             return 2;
         }
     }
-    fprintf(stderr, "timeout pc=0x%016llx\\n", (unsigned long long)cpu.pc);
+    fprintf(stderr, "timeout pc=0x%016llx\n", (unsigned long long)cpu.pc);
     return 3;
 }
