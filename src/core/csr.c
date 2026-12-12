@@ -2,14 +2,12 @@
 
 bool csr_op(cpu_t *cpu, u16 csr, u64 *rval, u64 wval, u8 op)
 {
-    if (csr >= 4096)
-        return false;
+    if (csr >= 4096) return false;
 
-    if (cpu->priv < CSR_PRIV(csr) || (CSR_RO(csr) && op != 0))
-        return false;
+    if (cpu->priv < CSR_PRIV(csr) || (CSR_RO(csr) && op != 0)) return false;
 
     u64 old = CSR_R(cpu, csr);
-    
+
     // op: 0=read, 1=write, 2=set, 3=clear
     if (op != 0) {
         u64 val = old;
@@ -20,8 +18,7 @@ bool csr_op(cpu_t *cpu, u16 csr, u64 *rval, u64 wval, u8 op)
         CSR_W(cpu, csr, val);
     }
 
-    if (rval)
-        *rval = old;
+    if (rval) *rval = old;
 
     return true;
 }

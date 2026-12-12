@@ -1,4 +1,5 @@
 #include "internal.h"
+
 #include "rv/mem.h"
 #include "rv/trap.h"
 
@@ -81,8 +82,7 @@ void exec_op_imm(cpu_t *cpu, u32 inst)
     // XORI
     MATCH(0x4, SET_RD(RS1 ^ IMM_I));
     // SRLI / SRAI
-    MATCH(0x5, SET_RD((F7 & 0x20) ? (u64)((i64)RS1 >> (IMM_I & 0x3f))
-                                  : ((u64)RS1 >> (IMM_I & 0x3f))));
+    MATCH(0x5, SET_RD((F7 & 0x20) ? (u64)((i64)RS1 >> (IMM_I & 0x3f)) : ((u64)RS1 >> (IMM_I & 0x3f))));
     // ORI
     MATCH(0x6, SET_RD(RS1 | IMM_I));
     // ANDI
@@ -99,8 +99,7 @@ void exec_op_imm32(cpu_t *cpu, u32 inst)
     // SLLIW
     MATCH(0x1, SET_RD((i32)((u32)RS1 << (IMM_I & 0x1f))));
     // SRLIW / SRAW
-    MATCH(0x5, SET_RD((F7 & 0x20) ? ((i32)RS1 >> (IMM_I & 0x1f))
-                                  : ((i32)((u32)RS1 >> (IMM_I & 0x1f)))));
+    MATCH(0x5, SET_RD((F7 & 0x20) ? ((i32)RS1 >> (IMM_I & 0x1f)) : ((i32)((u32)RS1 >> (IMM_I & 0x1f)))));
     DEFAULT((void)0);
     }
 }
@@ -119,8 +118,7 @@ void exec_op_i(cpu_t *cpu, u32 inst)
     // XOR
     MATCH(0x4, SET_RD(RS1 ^ RS2));
     // SRL / SRA
-    MATCH(0x5, SET_RD((F7 & 0x20) ? (u64)((i64)RS1 >> (RS2 & 0x3f))
-                                  : ((u64)RS1 >> (RS2 & 0x3f))));
+    MATCH(0x5, SET_RD((F7 & 0x20) ? (u64)((i64)RS1 >> (RS2 & 0x3f)) : ((u64)RS1 >> (RS2 & 0x3f))));
     // OR
     MATCH(0x6, SET_RD(RS1 | RS2));
     // AND
@@ -137,8 +135,7 @@ void exec_op_i32(cpu_t *cpu, u32 inst)
     // SLLW
     MATCH(0x1, SET_RD((i32)((u32)RS1 << (RS2 & 0x1f))));
     // SRLW / SRAW
-    MATCH(0x5, SET_RD((F7 & 0x20) ? ((i32)RS1 >> (RS2 & 0x1f))
-                                  : ((i32)((u32)RS1 >> (RS2 & 0x1f)))));
+    MATCH(0x5, SET_RD((F7 & 0x20) ? ((i32)RS1 >> (RS2 & 0x1f)) : ((i32)((u32)RS1 >> (RS2 & 0x1f)))));
     DEFAULT((void)0);
     }
 }

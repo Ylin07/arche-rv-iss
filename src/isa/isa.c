@@ -1,6 +1,7 @@
 #include "internal.h"
-#include "rv/types.h"
+
 #include "rv/trap.h"
+#include "rv/types.h"
 
 u64 isa_exec(cpu_t *cpu, u32 inst)
 {
@@ -9,33 +10,35 @@ u64 isa_exec(cpu_t *cpu, u32 inst)
 
     switch (BITS(inst, 6, 0)) {
     // LUI
-    MATCH(0x37, SET_RD(IMM_U));                                        
+    MATCH(0x37, SET_RD(IMM_U));
     // AUIPC
-    MATCH(0x17, SET_RD(cpu->pc + IMM_U));                              
+    MATCH(0x17, SET_RD(cpu->pc + IMM_U));
     // JAL
-    MATCH(0x6F, {
-        target = cpu->pc + IMM_J;
-        if (target & 3) goto misaligned;
-        SET_RD(next_pc);
-        next_pc = target;
-    });
+    MATCH(0x6F,
+          {
+              target = cpu->pc + IMM_J;
+              if (target & 3) goto misaligned;
+              SET_RD(next_pc);
+              next_pc = target;
+          });
     // JALR
-    MATCH(0x67, {
-        target = (RS1 + IMM_I) & ~1ULL;
-        if (target & 3) goto misaligned;
-        SET_RD(next_pc);
-        next_pc = target;
-    });
+    MATCH(0x67,
+          {
+              target = (RS1 + IMM_I) & ~1ULL;
+              if (target & 3) goto misaligned;
+              SET_RD(next_pc);
+              next_pc = target;
+          });
     // BRANCH
-    MATCH(0x63, next_pc = exec_branch(cpu, inst, next_pc));            
+    MATCH(0x63, next_pc = exec_branch(cpu, inst, next_pc));
     // LOAD
-    MATCH(0x03, exec_load(cpu, inst));                                 
+    MATCH(0x03, exec_load(cpu, inst));
     // STORE
-    MATCH(0x23, exec_store(cpu, inst));                                
-    // OP-IMM 
-    MATCH(0x13, exec_op_imm(cpu, inst));                               
+    MATCH(0x23, exec_store(cpu, inst));
+    // OP-IMM
+    MATCH(0x13, exec_op_imm(cpu, inst));
     // OP-IMM32
-    MATCH(0x1B, exec_op_imm32(cpu, inst));                             
+    MATCH(0x1B, exec_op_imm32(cpu, inst));
     // OP
     MATCH(0x33, (F7 == 0x01) ? exec_op_m(cpu, inst) : exec_op_i(cpu, inst));
     // OP-32
@@ -47,10 +50,11 @@ u64 isa_exec(cpu_t *cpu, u32 inst)
     // FENCE / FENCE.I
     MATCH(0x0F, (void)0);
     // ILLEGAL INST
-    DEFAULT({
-        cpu_trap(cpu, ILLEGAL_INSN, inst);
-        next_pc = cpu->pc;
-    });
+    DEFAULT(
+        {
+            cpu_trap(cpu, ILLEGAL_INSN, inst);
+            next_pc = cpu->pc;
+        });
     }
 
     return next_pc;
@@ -59,4 +63,3 @@ misaligned:
     cpu_trap(cpu, INST_ADDR_MISALIGNED, target);
     return cpu->pc;
 }
-

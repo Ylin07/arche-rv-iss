@@ -16,16 +16,20 @@ enum {
 
 // interrupt priority
 static const u8 IRQ_PRIO[] = {
-    IRQ_MEIP, IRQ_MSIP, IRQ_MTIP,
-    IRQ_SEIP, IRQ_SSIP, IRQ_STIP,
+    IRQ_MEIP,
+    IRQ_MSIP,
+    IRQ_MTIP,
+    IRQ_SEIP,
+    IRQ_SSIP,
+    IRQ_STIP,
 };
 
 // Trap causes
 enum {
-    INST_ADDR_MISALIGNED  = 0,
-    INST_ACCESS_FAULT     = 1,
-    ILLEGAL_INSN          = 2,
-    BREAKPOINT            = 3,
+    INST_ADDR_MISALIGNED = 0,
+    INST_ACCESS_FAULT    = 1,
+    ILLEGAL_INSN         = 2,
+    BREAKPOINT           = 3,
 
     LOAD_ADDR_MISALIGNED  = 4,
     LOAD_ACCESS_FAULT     = 5,
@@ -39,6 +43,8 @@ enum {
     STORE_PAGE_FAULT = 15,
 };
 
-void cpu_trap(cpu_t *cpu, u64 cause, u64 tval);
-void cpu_xret(cpu_t *cpu, priv_t from);
+// clang-format off
+void cpu_trap           (cpu_t *cpu, u64 cause, u64 tval);
+void cpu_xret           (cpu_t *cpu, priv_t from);
 bool cpu_check_interrupt(cpu_t *cpu);
+// clang-format on

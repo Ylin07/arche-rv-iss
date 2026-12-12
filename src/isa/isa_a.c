@@ -1,4 +1,5 @@
 #include "internal.h"
+
 #include "rv/mem.h"
 #include "rv/trap.h"
 
@@ -16,13 +17,9 @@ static u64 amo_calc(u64 old, u64 src, bool is_signed, u32 op)
     // AMOOR
     MATCH(4, return old | src);
     // AMOMIN / AMOMINU
-    MATCH(5, return is_signed
-                    ? ((i64)old < (i64)src ? old : src)
-                    : (old < src ? old : src));
+    MATCH(5, return is_signed ? ((i64)old < (i64)src ? old : src) : (old < src ? old : src));
     // AMOMAX / AMOMAXU
-    MATCH(6, return is_signed
-                    ? ((i64)old > (i64)src ? old : src)
-                    : (old > src ? old : src));
+    MATCH(6, return is_signed ? ((i64)old > (i64)src ? old : src) : (old > src ? old : src));
     DEFAULT(return old);
     }
 }
@@ -55,7 +52,7 @@ void exec_op_a(cpu_t *cpu, u32 inst)
             cpu->res_valid = false;
             return;
         }
-        // AMO.W 
+        // AMO.W
         u32 old = mem_read32(addr);
         u32 src = (u32)RS2;
         u32 res;
@@ -63,23 +60,25 @@ void exec_op_a(cpu_t *cpu, u32 inst)
         switch (F5) {
         // AMOSWAP.W
         MATCH(0x01, res = amo_calc(old, src, true, 0));
-        // AMOADD.W 
+        // AMOADD.W
         MATCH(0x00, res = amo_calc(old, src, true, 1));
-        // AMOXOR.W 
+        // AMOXOR.W
         MATCH(0x04, res = amo_calc(old, src, true, 2));
-        // AMOAND.W 
+        // AMOAND.W
         MATCH(0x0c, res = amo_calc(old, src, true, 3));
-        // AMOOR.W 
+        // AMOOR.W
         MATCH(0x08, res = amo_calc(old, src, true, 4));
-        // AMOMIN.W 
+        // AMOMIN.W
         MATCH(0x10, res = amo_calc((i32)old, (i32)src, true, 5));
-        // AMOMAX.W 
+        // AMOMAX.W
         MATCH(0x14, res = amo_calc((i32)old, (i32)src, true, 6));
-        // AMOMINU.W 
+        // AMOMINU.W
         MATCH(0x18, res = amo_calc(old, src, false, 5));
-        // AMOMAXU.W        
+        // AMOMAXU.W
         MATCH(0x1c, res = amo_calc(old, src, false, 6));
-        DEFAULT(cpu_trap(cpu, ILLEGAL_INSN, inst); return);
+        DEFAULT(
+            cpu_trap(cpu, ILLEGAL_INSN, inst);
+            return);
         }
         mem_write32(addr, res);
         cpu->res_valid = false;
@@ -110,7 +109,7 @@ void exec_op_a(cpu_t *cpu, u32 inst)
             cpu->res_valid = false;
             return;
         }
-        // AMO.D 
+        // AMO.D
         u64 old = mem_read64(addr);
         u64 src = (u64)RS2;
         u64 res;
@@ -132,9 +131,11 @@ void exec_op_a(cpu_t *cpu, u32 inst)
         MATCH(0x14, res = amo_calc(old, src, true, 6));
         // AMOMINU.D
         MATCH(0x18, res = amo_calc(old, src, false, 5));
-        // AMOMAXU.D 
+        // AMOMAXU.D
         MATCH(0x1c, res = amo_calc(old, src, false, 6));
-        DEFAULT(cpu_trap(cpu, ILLEGAL_INSN, inst); return);
+        DEFAULT(
+            cpu_trap(cpu, ILLEGAL_INSN, inst);
+            return);
         }
         mem_write64(addr, res);
         cpu->res_valid = false;

@@ -24,7 +24,7 @@ SRCS        := $(shell find $(SRC_DIR) -type f -name '*.c')
 OBJS        := $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(SRCS))
 DEPS        := $(OBJS:.o=.d)
 
-.PHONY: all clean run test
+.PHONY: all clean run test format format-check
 
 RISCV_PREFIX ?= riscv64-linux-gnu-
 TEST_GROUPS  ?= rv64ui rv64um rv64ua rv64mi rv64si
@@ -78,3 +78,10 @@ clean:
 	@echo "[CLEAN] $(BUILD_DIR)"
 	@rm -rf $(BUILD_DIR)
 
+FORMAT_FILES := $(shell find include src -type f \( -name '*.c' -o -name '*.h' \))
+
+format:
+	@clang-format -i $(FORMAT_FILES)
+
+format-check:
+	@clang-format --dry-run --Werror $(FORMAT_FILES)

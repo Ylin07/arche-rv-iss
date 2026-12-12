@@ -1,0 +1,62 @@
+Language: Cpp
+BasedOnStyle: LLVM
+
+# Indentation & Line Width
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 0
+MaxEmptyLinesToKeep: 3
+
+# Braces: Allman for functions, K&R for control flow / struct / enum
+BreakBeforeBraces: Linux
+IndentCaseLabels: false
+
+# Pointers, Spacing & Operators
+PointerAlignment: Right
+SpaceAfterCStyleCast: false
+BreakBeforeBinaryOperators: None
+
+# Short constructs
+AllowShortFunctionsOnASingleLine: None
+AllowShortBlocksOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortCaseLabelsOnASingleLine: true
+
+# Vertical alignment: macros, declarations, assignments, short cases, comments, struct tables
+AlignConsecutiveMacros: AcrossEmptyLines
+AlignConsecutiveAssignments: Consecutive
+AlignConsecutiveDeclarations: Consecutive
+AlignConsecutiveShortCaseStatements:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+  AlignCaseArrows: false
+  AlignCaseColons: false
+AlignEscapedNewlines: Left
+AlignTrailingComments:
+  Kind: Always
+  OverEmptyLines: 0
+AlignArrayOfStructures: Left
+
+# Teach clang-format that MATCH/DEFAULT expand to switch case/default labels
+Macros:
+  - 'MATCH(p, e)=case p: e; break'
+  - 'DEFAULT(e)=default: e; break'
+
+# Includes: own header / internal.h -> project "rv/..." -> system <...>
+SortIncludes: CaseSensitive
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex:        '^"internal\.h"$'
+    Priority:     1
+    SortPriority: 1
+  - Regex:        '^".*"'
+    Priority:     2
+    SortPriority: 2
+  - Regex:        '^<.*>'
+    Priority:     3
+    SortPriority: 3
+
+InsertNewlineAtEOF: true
