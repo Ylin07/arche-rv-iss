@@ -19,4 +19,9 @@ typedef enum {
 
 #define PA_INVALID UINT64_MAX
 
-u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access);
+// clang-format off
+u64  mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access);
+u32  mmu_fetch(cpu_t *cpu, u64 va);
+u64  mmu_load (cpu_t *cpu, u64 va, u8 len);
+void mmu_store(cpu_t *cpu, u64 va, u8 len, u64 val);
+// clang-format on

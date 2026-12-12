@@ -1,7 +1,7 @@
 #include "rv/cpu.h"
 
 #include "rv/isa.h"
-#include "rv/mem.h"
+#include "rv/mmu.h"
 #include "rv/trap.h"
 
 #include <stdbool.h>
@@ -21,7 +21,9 @@ void cpu_step(cpu_t *cpu)
 
     if (trap_check_interrupt(cpu)) return;
 
-    u32 inst    = mem_read32(cpu->pc);
+    u32 inst = mmu_fetch(cpu, cpu->pc);
+    if (cpu->trapped) return;
+
     u64 next_pc = isa_exec(cpu, inst);
 
     if (!cpu->trapped) {

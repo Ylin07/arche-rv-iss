@@ -1,6 +1,6 @@
 #include "internal.h"
 
-#include "rv/mem.h"
+#include "rv/mmu.h"
 #include "rv/trap.h"
 
 u64 exec_branch(cpu_t *cpu, u32 inst, u64 next_pc)
@@ -33,23 +33,27 @@ u64 exec_branch(cpu_t *cpu, u32 inst, u64 next_pc)
 
 void exec_load(cpu_t *cpu, u32 inst)
 {
+    u64 val = 0;
+
     switch (F3) {
     // LB
-    MATCH(0x0, SET_RD((i8)mem_read8(VA_I)));
+    MATCH(0x0, val = (i8)mmu_load(cpu, VA_I, 1));
     // LH
-    MATCH(0x1, SET_RD((i16)mem_read16(VA_I)));
+    MATCH(0x1, val = (i16)mmu_load(cpu, VA_I, 2));
     // LW
-    MATCH(0x2, SET_RD((i32)mem_read32(VA_I)));
+    MATCH(0x2, val = (i32)mmu_load(cpu, VA_I, 4));
     // LD
-    MATCH(0x3, SET_RD(mem_read64(VA_I)));
+    MATCH(0x3, val = mmu_load(cpu, VA_I, 8));
     // LBU
-    MATCH(0x4, SET_RD((u64)mem_read8(VA_I)));
+    MATCH(0x4, val = mmu_load(cpu, VA_I, 1));
     // LHU
-    MATCH(0x5, SET_RD((u64)mem_read16(VA_I)));
+    MATCH(0x5, val = mmu_load(cpu, VA_I, 2));
     // LWU
-    MATCH(0x6, SET_RD((u64)mem_read32(VA_I)));
-    DEFAULT((void)0);
+    MATCH(0x6, val = mmu_load(cpu, VA_I, 4));
+    DEFAULT(return);
     }
+
+    if (!cpu->trapped) SET_RD(val);
 }
 
 void exec_store(cpu_t *cpu, u32 inst)
@@ -57,13 +61,13 @@ void exec_store(cpu_t *cpu, u32 inst)
     cpu->res_valid = false;
     switch (F3) {
     // SB
-    MATCH(0x0, mem_write8(VA_S, (u8)RS2));
+    MATCH(0x0, mmu_store(cpu, VA_S, 1, RS2));
     // SH
-    MATCH(0x1, mem_write16(VA_S, (u16)RS2));
+    MATCH(0x1, mmu_store(cpu, VA_S, 2, RS2));
     // SW
-    MATCH(0x2, mem_write32(VA_S, (u32)RS2));
+    MATCH(0x2, mmu_store(cpu, VA_S, 4, RS2));
     // SD
-    MATCH(0x3, mem_write64(VA_S, (u64)RS2));
+    MATCH(0x3, mmu_store(cpu, VA_S, 8, RS2));
     DEFAULT((void)0);
     }
 }

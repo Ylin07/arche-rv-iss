@@ -4,6 +4,9 @@
 #include "rv/mem.h"
 #include "rv/trap.h"
 
+#define PAGE_SIZE 4096ULL
+#define PAGE_MASK (PAGE_SIZE - 1)
+
 u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
 {
     u64    status = CSR_R(cpu, C_MSTATUS);
@@ -71,4 +74,60 @@ access_fault:
                                    : (access == MMU_LOAD ? EXC_LOAD_ACCESS_FAULT : EXC_STORE_ACCESS_FAULT),
                va);
     return PA_INVALID;
+}
+
+u32 mmu_fetch(cpu_t *cpu, u64 va)
+{
+    u64 pa = mmu_va2pa(cpu, va, MMU_FETCH);
+    return cpu->trapped ? 0 : mem_read32(pa);
+}
+
+u64 mmu_load(cpu_t *cpu, u64 va, u8 len)
+{
+    if ((va & PAGE_MASK) + len <= PAGE_SIZE) {
+        u64 pa = mmu_va2pa(cpu, va, MMU_LOAD);
+        if (cpu->trapped) return 0;
+        switch (len) {
+        case 1: return mem_read8(pa);
+        case 2: return mem_read16(pa);
+        case 4: return mem_read32(pa);
+        case 8: return mem_read64(pa);
+        }
+        return 0;
+    }
+
+    u64 n1  = PAGE_SIZE - (va & PAGE_MASK);
+    u64 pa1 = mmu_va2pa(cpu, va, MMU_LOAD);
+    if (cpu->trapped) return 0;
+    u64 pa2 = mmu_va2pa(cpu, va + n1, MMU_LOAD);
+    if (cpu->trapped) return 0;
+
+    u64 val = 0;
+    for (u8 i = 0; i < len; i++)
+        val |= (u64)mem_read8(i < n1 ? pa1 + i : pa2 + i - n1) << (i * 8);
+    return val;
+}
+
+void mmu_store(cpu_t *cpu, u64 va, u8 len, u64 val)
+{
+    if ((va & PAGE_MASK) + len <= PAGE_SIZE) {
+        u64 pa = mmu_va2pa(cpu, va, MMU_STORE);
+        if (cpu->trapped) return;
+        switch (len) {
+        case 1: mem_write8(pa, (u8)val); break;
+        case 2: mem_write16(pa, (u16)val); break;
+        case 4: mem_write32(pa, (u32)val); break;
+        case 8: mem_write64(pa, val); break;
+        }
+        return;
+    }
+
+    u64 n1  = PAGE_SIZE - (va & PAGE_MASK);
+    u64 pa1 = mmu_va2pa(cpu, va, MMU_STORE);
+    if (cpu->trapped) return;
+    u64 pa2 = mmu_va2pa(cpu, va + n1, MMU_STORE);
+    if (cpu->trapped) return;
+
+    for (u8 i = 0; i < len; i++)
+        mem_write8(i < n1 ? pa1 + i : pa2 + i - n1, (u8)(val >> (i * 8)));
 }

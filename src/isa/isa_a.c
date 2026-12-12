@@ -1,6 +1,7 @@
 #include "internal.h"
 
 #include "rv/mem.h"
+#include "rv/mmu.h"
 #include "rv/trap.h"
 
 static u64 amo_calc(u64 old, u64 src, bool is_signed, u32 op)
@@ -34,21 +35,24 @@ static void exec_amo(cpu_t *cpu, u32 inst, bool is_word)
         return;
     }
 
+    u64 pa = mmu_va2pa(cpu, addr, (F5 == 0x2) ? MMU_LOAD : MMU_STORE);
+    if (cpu->trapped) return;
+
     // LR.W / LR.D
     if (F5 == 0x2) {
-        cpu->res_addr  = addr;
+        cpu->res_addr  = pa;
         cpu->res_valid = true;
-        SET_RD(is_word ? (u64)(i64)(i32)mem_read32(addr) : mem_read64(addr));
+        SET_RD(is_word ? (u64)(i64)(i32)mem_read32(pa) : mem_read64(pa));
         return;
     }
 
     // SC.W / SC.D
     if (F5 == 0x3) {
-        if (cpu->res_valid && cpu->res_addr == addr) {
+        if (cpu->res_valid && cpu->res_addr == pa) {
             if (is_word)
-                mem_write32(addr, (u32)RS2);
+                mem_write32(pa, (u32)RS2);
             else
-                mem_write64(addr, RS2);
+                mem_write64(pa, RS2);
             SET_RD(0);
         } else {
             SET_RD(1);
@@ -58,7 +62,7 @@ static void exec_amo(cpu_t *cpu, u32 inst, bool is_word)
     }
 
     // AMO.W / AMO.D
-    u64 old   = is_word ? (u64)mem_read32(addr) : mem_read64(addr);
+    u64 old   = is_word ? (u64)mem_read32(pa) : mem_read64(pa);
     u64 src   = is_word ? (u64)(u32)RS2 : RS2;
     u64 s_old = is_word ? (u64)(i64)(i32)old : old;
     u64 s_src = is_word ? (u64)(i64)(i32)src : src;
@@ -89,9 +93,9 @@ static void exec_amo(cpu_t *cpu, u32 inst, bool is_word)
     }
 
     if (is_word)
-        mem_write32(addr, (u32)res);
+        mem_write32(pa, (u32)res);
     else
-        mem_write64(addr, res);
+        mem_write64(pa, res);
 
     cpu->res_valid = false;
     SET_RD(s_old);
