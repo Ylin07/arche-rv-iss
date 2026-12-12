@@ -20,6 +20,7 @@ enum {
     C_SATP     = 0x180,
 
     C_MSTATUS  = 0x300,
+    C_MISA     = 0x301,
     C_MEDELEG  = 0x302,
     C_MIDELEG  = 0x303,
     C_MIE      = 0x304,
@@ -29,8 +30,12 @@ enum {
     C_MCAUSE   = 0x342,
     C_MTVAL    = 0x343,
     C_MIP      = 0x344,
+    C_TDATA1   = 0x7A1,
     C_MHARTID  = 0xF14,
 };
+
+#define MISA_VAL ((2ULL << 62) | (1ULL << ('I' - 'A')) | (1ULL << ('M' - 'A')) | \
+                  (1ULL << ('A' - 'A')) | (1ULL << ('S' - 'A')) | (1ULL << ('U' - 'A')))
 
 #define SSTATUS_MASK \
     ((1ULL << 1) | (1ULL << 5) | (1ULL << 8) | (3ULL << 13) | (3ULL << 15) | (1ULL << 18) | (1ULL << 19))
@@ -59,6 +64,8 @@ static inline u64 csr_read(const cpu_t *cpu, u16 csr)
     case C_CYCLE:   return cpu->cycle;
     case C_TIME:    return cpu->cycle;
     case C_INSTRET: return cpu->instret;
+    case C_MISA:    return MISA_VAL;
+    case C_TDATA1:  return 0;
     case C_MHARTID: return cpu->hartid;
     }
 
@@ -67,6 +74,7 @@ static inline u64 csr_read(const cpu_t *cpu, u16 csr)
 
 static inline void csr_write(cpu_t *cpu, u16 csr, u64 val)
 {
+    if (csr == C_MISA || csr == C_TDATA1) return;
     u64 mask;
     u16 target        = csr_alias(csr, &mask);
     cpu->csrs[target] = (cpu->csrs[target] & ~mask) | (val & mask);
