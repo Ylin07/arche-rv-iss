@@ -31,6 +31,8 @@ enum {
     C_MTVAL    = 0x343,
     C_MIP      = 0x344,
     C_TDATA1   = 0x7A1,
+    C_MCYCLE   = 0xB00,
+    C_MINSTRET = 0xB02,
     C_MHARTID  = 0xF14,
 };
 
@@ -63,12 +65,14 @@ static inline u64 csr_read(const cpu_t *cpu, u16 csr)
     u16 target = csr_alias(csr, &mask);
 
     switch (csr) {
-    case C_CYCLE:   return cpu->cycle;
-    case C_TIME:    return cpu->cycle;
-    case C_INSTRET: return cpu->instret;
-    case C_MISA:    return MISA_VAL;
-    case C_TDATA1:  return 0;
-    case C_MHARTID: return cpu->hartid;
+    case C_MCYCLE:
+    case C_CYCLE:    return cpu->cycle;
+    case C_TIME:     return cpu->cycle;
+    case C_MINSTRET:
+    case C_INSTRET:  return cpu->instret;
+    case C_MISA:     return MISA_VAL;
+    case C_TDATA1:   return 0;
+    case C_MHARTID:  return cpu->hartid;
     }
 
     u64 val = cpu->csrs[target];
@@ -79,6 +83,14 @@ static inline u64 csr_read(const cpu_t *cpu, u16 csr)
 static inline void csr_write(cpu_t *cpu, u16 csr, u64 val)
 {
     if (csr == C_MISA || csr == C_TDATA1) return;
+    if (csr == C_MCYCLE) {
+        cpu->cycle = val;
+        return;
+    }
+    if (csr == C_MINSTRET) {
+        cpu->instret = val - 1;
+        return;
+    }
     u64 mask;
     u16 target        = csr_alias(csr, &mask);
     cpu->csrs[target] = (cpu->csrs[target] & ~mask) | (val & mask);
