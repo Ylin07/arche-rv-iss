@@ -1,4 +1,5 @@
 #include "rv/cpu.h"
+#include "rv/dev.h"
 #include "rv/loader.h"
 #include "rv/mem.h"
 
@@ -16,6 +17,7 @@ int main(int argc, char **argv)
     u64 entry = DRAM_BASE;
 
     mem_init();
+    uart_init();
     if (!elf_load(argv[1], &entry) && !bin_load(argv[1], DRAM_BASE)) return 1;
     cpu_reset(&cpu, entry);
 
