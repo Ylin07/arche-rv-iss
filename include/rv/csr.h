@@ -35,7 +35,7 @@ enum {
 };
 
 #define MISA_VAL ((2ULL << 62) | (1ULL << ('I' - 'A')) | (1ULL << ('M' - 'A')) | \
-                  (1ULL << ('A' - 'A')) | (1ULL << ('S' - 'A')) | (1ULL << ('U' - 'A')))
+                  (1ULL << ('A' - 'A')) | (1ULL << ('C' - 'A')) | (1ULL << ('S' - 'A')) | (1ULL << ('U' - 'A')))
 
 #define MSTATUS_XL_MASK ((3ULL << 32) | (3ULL << 34))
 #define MSTATUS_XL_VAL  ((2ULL << 32) | (2ULL << 34))

@@ -1,7 +1,6 @@
 #include "internal.h"
 
 #include "rv/mmu.h"
-#include "rv/trap.h"
 
 u64 exec_branch(cpu_t *cpu, u32 inst, u64 next_pc)
 {
@@ -23,12 +22,7 @@ u64 exec_branch(cpu_t *cpu, u32 inst, u64 next_pc)
     }
     if (!take) return next_pc;
 
-    u64 target = cpu->pc + IMM_B;
-    if (target & 3) {
-        trap_raise(cpu, EXC_INST_ADDR_MISALIGNED, target);
-        return cpu->pc;
-    }
-    return target;
+    return cpu->pc + IMM_B;
 }
 
 void exec_load(cpu_t *cpu, u32 inst)

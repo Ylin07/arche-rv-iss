@@ -5,18 +5,12 @@
 
 static u64 exec_jmp(cpu_t *cpu, u32 inst, u64 target, u64 next_pc)
 {
-    if (target & 3) {
-        trap_raise(cpu, EXC_INST_ADDR_MISALIGNED, target);
-        return cpu->pc;
-    }
     SET_RD(next_pc);
     return target;
 }
 
-u64 isa_exec(cpu_t *cpu, u32 inst)
+u64 exec_32(cpu_t *cpu, u32 inst, u64 next_pc)
 {
-    u64 next_pc = cpu->pc + 4;
-
     switch (BITS(inst, 6, 0)) {
     // LUI
     MATCH(0x37, SET_RD(IMM_U));
@@ -51,4 +45,10 @@ u64 isa_exec(cpu_t *cpu, u32 inst)
     }
 
     return cpu->trapped ? cpu->pc : next_pc;
+}
+
+u64 isa_exec(cpu_t *cpu, u32 inst)
+{
+    if ((inst & 3) != 3) return exec_16(cpu, (u16)inst, cpu->pc + 2);
+    return exec_32(cpu, inst, cpu->pc + 4);
 }

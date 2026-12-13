@@ -16,16 +16,16 @@ endif
 SRCS := $(shell find src -type f -name '*.c')
 OBJS := $(patsubst src/%.c,$(BUILD)/%.o,$(SRCS))
 
-RV_GROUPS ?= rv64ui rv64um rv64ua rv64mi rv64si
+RV_GROUPS ?= rv64ui rv64um rv64ua rv64uc rv64mi rv64si
 RV_ELFS   := $(patsubst test/riscv-tests/isa/%.S,$(BUILD)/tests/riscv/%.elf,\
                  $(foreach g,$(RV_GROUPS),$(wildcard test/riscv-tests/isa/$(g)/*.S)))
 DEV_ELFS  := $(patsubst test/dev-tests/%.S,$(BUILD)/tests/dev/%.elf,\
                  $(wildcard test/dev-tests/*.S))
 
 TEST_CFLAGS := -static -mcmodel=medany -nostdlib -nostartfiles -Wl,--no-warn-rwx-segments
-RV_FLAGS    := $(TEST_CFLAGS) -march=rv64g -mabi=lp64d -fvisibility=hidden \
+RV_FLAGS    := $(TEST_CFLAGS) -march=rv64gc -mabi=lp64d -fvisibility=hidden \
                -Itest/riscv-tests/env -Itest/riscv-tests/isa/macros/scalar -Ttest/riscv-tests/env/link.ld
-DEV_FLAGS   := $(TEST_CFLAGS) -march=rv64i_zicsr -mabi=lp64 -Ttest/dev-tests/link.ld
+DEV_FLAGS   := $(TEST_CFLAGS) -march=rv64imac_zicsr -mabi=lp64 -Ttest/dev-tests/link.ld
 
 FORMAT_FILES := $(shell find include src -type f \( -name '*.c' -o -name '*.h' \))
 

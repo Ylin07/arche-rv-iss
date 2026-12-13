@@ -76,10 +76,18 @@ access_fault:
     return PA_INVALID;
 }
 
-u32 mmu_fetch(cpu_t *cpu, u64 va)
+static u16 mmu_fetch16(cpu_t *cpu, u64 va)
 {
     u64 pa = mmu_va2pa(cpu, va, MMU_FETCH);
-    return cpu->trapped ? 0 : (u32)mem_read(pa, 4);
+    return cpu->trapped ? 0 : (u16)mem_read(pa, 2);
+}
+
+u32 mmu_fetch(cpu_t *cpu, u64 va)
+{
+    u16 lo = mmu_fetch16(cpu, va);
+    if (cpu->trapped || (lo & 3) != 3) return lo;
+    u16 hi = mmu_fetch16(cpu, va + 2);
+    return cpu->trapped ? 0 : ((u32)lo | ((u32)hi << 16));
 }
 
 u64 mmu_load(cpu_t *cpu, u64 va, u8 len)

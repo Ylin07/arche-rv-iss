@@ -35,6 +35,8 @@
     default: expr; break
 
 // clang-format off
+u64  exec_32      (cpu_t *cpu, u32 inst, u64 next_pc);
+u64  exec_16      (cpu_t *cpu, u16 inst, u64 next_pc);
 u64  exec_branch  (cpu_t *cpu, u32 inst, u64 next_pc);
 void exec_load    (cpu_t *cpu, u32 inst);
 void exec_store   (cpu_t *cpu, u32 inst);
