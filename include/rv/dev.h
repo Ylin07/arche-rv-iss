@@ -22,4 +22,5 @@ void plic_tick   (cpu_t *cpu);
 void plic_set_irq(u32 irq, bool level);
 
 void uart_init   (void);
+void uart_tick   (void);
 // clang-format on

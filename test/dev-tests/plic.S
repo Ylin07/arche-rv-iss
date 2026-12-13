@@ -10,9 +10,12 @@
 .equ PLIC_STHRESH, 0x201000
 .equ PLIC_SCLAIM,  0x201004
 .equ UART_BASE,    0x10000000
+.equ UART_IER,     0x1
+.equ UART_IIR,     0x2
 
 _start:
     li s0, PLIC_BASE
+    li s1, UART_BASE
 
     # Test 1: IRQ 0 priority is hardwired to 0; IRQ 10 priority is writable (3-bit)
     li t6, 1
@@ -70,15 +73,59 @@ _start:
     lw t3, 0(t2)
     bnez t3, fail
 
-    # Print confirmation via UART
-    li t0, UART_BASE
-    la t1, msg
+    # Test 5: End-to-end UART TX IRQ 10 -> PLIC -> MEIP -> claim -> complete
+    li t6, 5
+    la t0, trap_handler
+    csrw mtvec, t0
+
+    li t1, PLIC_MTHRESH
+    add t2, s0, t1
+    sw zero, 0(t2)            # threshold = 0 (< prio 5)
+
+    li s5, 0                  # external IRQ counter
+    li t0, (1 << 11)
+    csrs mie, t0              # enable MEIE
+    li t0, (1 << 3)
+    csrs mstatus, t0          # enable mstatus.MIE
+
+    li t0, 0x02               # UART_IER_TX
+    sb t0, UART_IER(s1)       # triggers IRQ 10 -> PLIC -> MEIP
 1:
+    beqz s5, 1b
+
+    sb zero, UART_IER(s1)     # disable UART interrupts
+
+    # Print confirmation via UART
+    la t1, msg
+2:
     lbu t2, 0(t1)
     beqz t2, pass
-    sb t2, 0(t0)
+    sb t2, 0(s1)
     addi t1, t1, 1
-    j 1b
+    j 2b
+
+.align 2
+trap_handler:
+    csrr t0, mcause
+    li t1, (1 << 63) | 11     # M-mode external interrupt (MEIP)
+    bne t0, t1, fail
+
+    # Claim IRQ from PLIC: must be 10 (UART)
+    li t1, PLIC_MCLAIM
+    add t2, s0, t1
+    lw t3, 0(t2)
+    li t4, 10
+    bne t3, t4, fail
+
+    # Read UART IIR: must be 0x02 (TX empty), which also clears tx_irq
+    lbu t0, UART_IIR(s1)
+    li t1, 0x02
+    bne t0, t1, fail
+
+    # Complete IRQ 10
+    sw t3, 0(t2)
+    addi s5, s5, 1
+    mret
 
 pass:
     li t0, 1
@@ -91,8 +138,8 @@ fail:
 exit:
     la t1, tohost
     sw t0, 0(t1)
-2:
-    j 2b
+3:
+    j 3b
 
 .section .rodata
 msg:
