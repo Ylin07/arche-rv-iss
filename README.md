@@ -6,7 +6,7 @@
 
 ### xv6 所需扩展的实现状态
 
-标准 `xv6-riscv` 的目标配置为 `RV64GC`。结合 xv6 当前内核代码，项目需要优先实现 RV64I、M、A、C、`Zicsr`、`Zifencei` 以及特权架构；xv6 内核本身不依赖浮点和向量扩展。
+标准 `xv6-riscv` 的目标配置为 `RV64GC`。结合 xv6 当前内核代码，项目优先实现了 RV64I、M、A、`Zicsr`、`Zifencei`、完整特权架构、Sv39 MMU 以及 QEMU `virt` 兼容外设栈；xv6 内核本身不依赖浮点和向量扩展。
 
 #### RV64I 基础整数指令
 
@@ -84,79 +84,78 @@
 | --- | :---: |
 | `FENCE.I` | ✅ |
 
-当前 `FENCE.I` 已能被识别；由于模拟器还没有独立的指令缓存模型，它暂时不执行缓存刷新动作。
+当前模拟器没有独立的指令缓存模型，`FENCE.I` 按无副作用同步语义执行。
 
-#### RISC-V 特权架构
+#### RISC-V 特权架构与 MMU
 
 | 内容 | 状态 |
 | --- | :---: |
-| M/S/U 特权级基础状态 | 🟨 |
-| `MRET` / `SRET` | ✅ |
-| `ECALL` / `EBREAK` | ✅ |
-| 异常保存、恢复和委托 | 🟨 |
-| `MTVEC` / `STVEC` | ✅ |
-| `MEPC` / `SEPC` / `MCAUSE` / `SCAUSE` | ✅ |
-| `MSTATUS` / `SSTATUS` | 🟨 |
-| `MIE` / `SIE` / `MIP` / `SIP` | 🟨 |
-| Sv39 页表和地址转换 | ⬜ |
-| `SATP` | ⬜ |
-| `SFENCE.VMA` 的实际页表刷新语义 | ⬜ |
-| 定时器、软件和外部中断 | ⬜ |
+| M/S/U 特权级状态与切换 | ✅ |
+| `MRET` / `SRET` / `ECALL` / `EBREAK` / `WFI` | ✅ |
+| 异常保存、恢复、委托与向量入口（`MTVEC` / `STVEC`） | ✅ |
+| `MSTATUS` / `SSTATUS`（含 `UXL`/`SXL`、`MPRV`、`SUM`、`MXR`、`TVM`/`TW`/`TSR`） | ✅ |
+| `MIE` / `SIE` / `MIP` / `SIP` 与 `MISA`（`RV64IMASU`） | ✅ |
+| Sv39 三级页表、大页、硬件 A/D 位与跨页非对齐访存 | ✅ |
+| `SATP` 与 `SFENCE.VMA`（含权限与 `TVM` 拦截） | ✅ |
+| 软件、定时器与外部三类中断 | ✅ |
+
+#### 平台总线、加载器与外设（对齐 QEMU `virt`）
+
+| 组件 | 物理地址 / 说明 | 状态 |
+| --- | --- | :---: |
+| MMIO 总线与 DRAM 后端 | `0x8000_0000`（128 MiB），统一 `(pa, len)` 接口 | ✅ |
+| ELF64 / 原始 BIN 加载器 | 流式加载，入口自动识别 `.elf` / `.bin` | ✅ |
+| CLINT | `0x0200_0000`，`msip` / `mtimecmp` / `mtime` | ✅ |
+| PLIC | `0x0C00_0000`，32 路外部中断，M/S 上下文 | ✅ |
+| UART 16550 | `0x1000_0000`（IRQ 10），串口输出、非阻塞输入与中断 | ✅ |
+| VirtIO-blk (v2) | `0x1000_1000`（IRQ 1），Virtqueue 扇区 DMA 读写与中断 | ✅ |
 
 F、D、Q、V 以及 Zba/Zbb/Zbc/Zbs 不属于当前 xv6 运行目标的必需扩展，暂不列入第一阶段实现范围。
 
-当前可近似使用的 ISA 配置为：
+当前已支持的 ISA 配置为：
 
 ```text
-RV64IMA + Zicsr + Zifencei
-```
-
-目标平台配置为：
-
-```text
-RV64GC + Zicsr + Zifencei + Privileged ISA
+RV64IMASU + Zicsr + Zifencei + Sv39
 ```
 
 ## 计划实现
 
-目标是运行 xv6-riscv，计划实现：
-
+- 命令行持续交互模式与 `--disk <fs.img>` 镜像挂载
+- 启动单 hart `xv6-riscv` 进入交互 shell
 - RV64C 压缩指令和 16 位取指
-- 完整异常、中断、CSR 权限和 trap PC 流程
-- Sv39、`satp`、页错误和 `SFENCE.VMA`
-- SBI 基础服务、CLINT 定时器和 supervisor 中断
-- ELF 加载器
-- UART 16550、PLIC 和 VirtIO 块设备
-- xv6 文件系统镜像和单 hart 启动流程
+- MMU 软件 TLB 缓存与性能优化
 
-## 构建和测试
+## 构建、测试与格式化
 
 ```sh
-make test
-make DEBUG=0 test
-make test TEST_GROUPS="rv64mi rv64si"
+make test                              # 运行全部测试（riscv-tests + dev-tests）
+make test-riscv                        # 仅运行 riscv-tests（110 项）
+make test-dev                          # 仅运行 dev-tests（4 项外设测试）
+make test-riscv RV_GROUPS="rv64mi rv64si"
+make DEBUG=0 test                      # Release (-O3 -flto) 模式运行测试
+make format                            # 使用 .clang-format 格式化源码
+make format-check                      # 检查代码格式
 ```
 
-`make test` 运行全部测试；通过 `TEST_GROUPS` 选择测试分组。
-测试源码均位于 `test/riscv-tests/`，失败后继续运行并汇总结果。
-特权测试包含尚未实现的功能，当前不保证全部通过。
+当前测试集（`rv64ui`、`rv64um`、`rv64ua`、`rv64mi`、`rv64si` 与 `dev-tests`）共 **114 项已全部通过**（`PASS=114 FAIL=0`）。
 
 ## 目录结构
 
 ```text
 .
 ├── include/
-│   └── rv/              公共 CPU、CSR、内存和 ISA 接口
+│   └── rv/              公共 CPU、CSR、MMU、Bus、外设和 ISA 接口
 ├── src/
-│   ├── core/            CPU、CSR 和 trap
+│   ├── core/            CPU、CSR、MMU (Sv39) 和 Trap
+│   ├── dev/             CLINT、PLIC、UART 16550、VirtIO-blk
 │   ├── isa/             RV64I、M、A 和系统指令实现
-│   ├── mem/             DRAM 实现
-│   ├── platform/        程序加载
+│   ├── mem/             MMIO 总线与 DRAM 后端
+│   ├── platform/        ELF64 与原始 BIN 加载器
 │   └── main.c           模拟器入口
 ├── test/
-│   └── riscv-tests/     本地自包含 riscv-tests 子集
-│       ├── env/         裸机测试环境和链接脚本
-│       └── isa/         RV64I、M、A 标准测试
-├── makefile             构建和测试入口
+│   ├── riscv-tests/     本地自包含 riscv-tests 子集（rv64ui/um/ua/mi/si）
+│   └── dev-tests/       UART、CLINT、PLIC、VirtIO-blk 外设测试
+├── .clang-format        C 代码格式规范
+├── makefile             构建、测试与格式化入口
 └── README.md            项目说明和实现路线
 ```
