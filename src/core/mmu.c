@@ -84,6 +84,13 @@ static u16 mmu_fetch16(cpu_t *cpu, u64 va)
 
 u32 mmu_fetch(cpu_t *cpu, u64 va)
 {
+    if ((va & PAGE_MASK) <= PAGE_SIZE - 4) {
+        u64 pa = mmu_va2pa(cpu, va, MMU_FETCH);
+        if (cpu->trapped) return 0;
+        u32 inst = (u32)mem_read(pa, 4);
+        return (inst & 3) != 3 ? (inst & 0xffffu) : inst;
+    }
+
     u16 lo = mmu_fetch16(cpu, va);
     if (cpu->trapped || (lo & 3) != 3) return lo;
     u16 hi = mmu_fetch16(cpu, va + 2);
