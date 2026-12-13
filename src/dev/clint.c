@@ -11,9 +11,10 @@ enum {
     CLINT_MTIME    = 0xBFF8,
 };
 
-static u32 msip;
-static u64 mtimecmp = UINT64_MAX;
-static u64 mtime;
+static u32  msip;
+static u64  mtimecmp = UINT64_MAX;
+static u64  mtime;
+static bool dirty;
 
 static u64 reg_read(const void *reg, u64 reg_size, u64 off, u8 len)
 {
@@ -44,10 +45,13 @@ static void clint_write(u64 offset, u8 len, u64 val)
     if (offset < CLINT_MSIP + 4) {
         reg_write(&msip, sizeof(msip), offset - CLINT_MSIP, len, val);
         msip &= 1;
+        dirty = true;
     } else if (offset >= CLINT_MTIMECMP && offset < CLINT_MTIMECMP + 8) {
         reg_write(&mtimecmp, sizeof(mtimecmp), offset - CLINT_MTIMECMP, len, val);
+        dirty = true;
     } else if (offset >= CLINT_MTIME && offset < CLINT_MTIME + 8) {
         reg_write(&mtime, sizeof(mtime), offset - CLINT_MTIME, len, val);
+        dirty = true;
     }
 }
 
@@ -56,6 +60,7 @@ void clint_init(void)
     msip     = 0;
     mtimecmp = UINT64_MAX;
     mtime    = 0;
+    dirty    = true;
     bus_register((bus_dev_t){
         .base  = CLINT_BASE,
         .size  = CLINT_SIZE,
@@ -67,6 +72,8 @@ void clint_init(void)
 void clint_tick(cpu_t *cpu)
 {
     mtime++;
+    if (!dirty && mtime != mtimecmp) return;
+    dirty = false;
 
     u64 mip = cpu->csrs[C_MIP];
     if (msip & 1)
