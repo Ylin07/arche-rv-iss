@@ -5,24 +5,40 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 int main(int argc, char **argv)
 {
     if (argc < 2) return 1;
 
-    cpu_t cpu;
-    u64   tohost = argc > 2 ? strtoull(argv[2], NULL, 0) : 0x80001000ULL;
-    u64   steps  = argc > 3 ? strtoull(argv[3], NULL, 0) : 1000000;
+    const char *image = argv[1];
+    const char *disk  = NULL;
+    int         arg   = 2;
 
-    u64 entry = DRAM_BASE;
+    if (arg + 1 < argc && strcmp(argv[arg], "--disk") == 0) {
+        disk = argv[arg + 1];
+        arg += 2;
+    }
+
+    cpu_t cpu;
+    u64   entry = DRAM_BASE;
 
     mem_init();
     clint_init();
     plic_init();
     uart_init();
-    virtio_blk_init(NULL);
-    if (!elf_load(argv[1], &entry) && !bin_load(argv[1], DRAM_BASE)) return 1;
+    virtio_blk_init(disk);
+
+    if (!elf_load(image, &entry) && !bin_load(image, DRAM_BASE)) return 1;
     cpu_reset(&cpu, entry);
+
+    if (arg >= argc) {
+        for (;;)
+            cpu_step(&cpu);
+    }
+
+    u64 tohost = strtoull(argv[arg], NULL, 0);
+    u64 steps  = (arg + 1 < argc) ? strtoull(argv[arg + 1], NULL, 0) : 1000000;
 
     while (steps--) {
         cpu_step(&cpu);
