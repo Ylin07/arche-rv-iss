@@ -17,20 +17,24 @@ enum {
     PLIC_CTX_STRIDE    = 0x1000,
 };
 
-static u32 prio[PLIC_NUM_IRQS];
-static u32 pending;
-static u32 claimed;
-static u32 enable[PLIC_NUM_CTXS];
-static u32 threshold[PLIC_NUM_CTXS];
+static u32  prio[PLIC_NUM_IRQS];
+static u32  pending;
+static u32  claimed;
+static u32  enable[PLIC_NUM_CTXS];
+static u32  threshold[PLIC_NUM_CTXS];
+static bool dirty;
 
 static u32 plic_best_irq(unsigned ctx)
 {
-    u32 active    = (pending & ~claimed) & enable[ctx];
+    u32 active    = ((pending & ~claimed) & enable[ctx]) & ~1u;
     u32 best_irq  = 0;
     u32 best_prio = threshold[ctx];
 
-    for (u32 irq = 1; irq < PLIC_NUM_IRQS; irq++) {
-        if ((active & (1u << irq)) && prio[irq] > best_prio) {
+    while (active) {
+        u32 irq = (u32)__builtin_ctz(active);
+        active &= active - 1;
+
+        if (prio[irq] > best_prio) {
             best_prio = prio[irq];
             best_irq  = irq;
         }
@@ -60,6 +64,7 @@ static u64 plic_read(u64 offset, u8 len)
             if (irq) {
                 pending &= ~(1u << irq);
                 claimed |= (1u << irq);
+                dirty = true;
             }
             return irq;
         }
@@ -75,23 +80,32 @@ static void plic_write(u64 offset, u8 len, u64 val)
 
     if (offset < PLIC_PRIORITY_END) {
         u32 irq = (u32)(offset >> 2);
-        if (irq > 0) prio[irq] = v & 0x7;
+        if (irq > 0) {
+            prio[irq] = v & 0x7;
+            dirty     = true;
+        }
         return;
     }
 
     if (offset >= PLIC_ENABLE_BASE && offset < PLIC_ENABLE_BASE + PLIC_NUM_CTXS * PLIC_ENABLE_STRIDE) {
         u64 rel = offset - PLIC_ENABLE_BASE;
-        if ((rel % PLIC_ENABLE_STRIDE) == 0) enable[rel / PLIC_ENABLE_STRIDE] = v & ~1u;
+        if ((rel % PLIC_ENABLE_STRIDE) == 0) {
+            enable[rel / PLIC_ENABLE_STRIDE] = v & ~1u;
+            dirty                            = true;
+        }
         return;
     }
 
     if (offset >= PLIC_CTX_BASE && offset < PLIC_CTX_BASE + PLIC_NUM_CTXS * PLIC_CTX_STRIDE) {
         unsigned ctx = (unsigned)((offset - PLIC_CTX_BASE) / PLIC_CTX_STRIDE);
         u64      reg = (offset - PLIC_CTX_BASE) % PLIC_CTX_STRIDE;
-        if (reg == 0)
+        if (reg == 0) {
             threshold[ctx] = v & 0x7;
-        else if (reg == 4 && v > 0 && v < PLIC_NUM_IRQS)
+            dirty          = true;
+        } else if (reg == 4 && v > 0 && v < PLIC_NUM_IRQS) {
             claimed &= ~(1u << v);
+            dirty = true;
+        }
     }
 }
 
@@ -102,6 +116,7 @@ void plic_set_irq(u32 irq, bool level)
         pending |= (1u << irq);
     else
         pending &= ~(1u << irq);
+    dirty = true;
 }
 
 void plic_init(void)
@@ -111,6 +126,7 @@ void plic_init(void)
     memset(threshold, 0, sizeof(threshold));
     pending = 0;
     claimed = 0;
+    dirty   = true;
 
     bus_register((bus_dev_t){
         .base  = PLIC_BASE,
@@ -122,6 +138,9 @@ void plic_init(void)
 
 void plic_tick(cpu_t *cpu)
 {
+    if (!dirty) return;
+    dirty = false;
+
     u64 mip = cpu->csrs[C_MIP];
 
     if (plic_best_irq(0))
