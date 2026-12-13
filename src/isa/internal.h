@@ -1,33 +1,12 @@
 #pragma once
 
-#include "rv/bits.h"
 #include "rv/cpu.h"
 #include "rv/types.h"
 
-#define RD_I      BITS(inst, 11, 7)
-#define RS1_I     BITS(inst, 19, 15)
-#define RS2_I     BITS(inst, 24, 20)
-#define F3        BITS(inst, 14, 12)
-#define F5        BITS(inst, 31, 27)
-#define F7        BITS(inst, 31, 25)
-
-#define RS1       cpu_get_reg(cpu, RS1_I)
-#define RS2       cpu_get_reg(cpu, RS2_I)
-#define SET_RD(v) cpu_set_reg(cpu, RD_I, (v))
-
-#define IMM_I     SEXT(BITS(inst, 31, 20), 12)
-#define IMM_S     SEXT((BITS(inst, 31, 25) << 5) | BITS(inst, 11, 7), 12)
-#define IMM_B     SEXT((BITS(inst, 31, 31) << 12) | (BITS(inst, 7, 7) << 11) | \
-                       (BITS(inst, 30, 25) << 5) | (BITS(inst, 11, 8) << 1),   \
-                   13)
-#define IMM_U SEXT(BITS(inst, 31, 12) << 12, 32)
-#define IMM_J SEXT((BITS(inst, 31, 31) << 20) | (BITS(inst, 19, 12) << 12) |   \
-                       (BITS(inst, 20, 20) << 11) | (BITS(inst, 30, 21) << 1), \
-                   21)
-
-#define VA_I (RS1 + IMM_I)
-#define VA_S (RS1 + IMM_S)
-#define VA_A (RS1)
+#define RS1       (cpu->regs[in->rs1])
+#define RS2       (cpu->regs[in->rs2])
+#define IMM       (in->imm)
+#define SET_RD(v) cpu_set_reg(cpu, in->rd, (v))
 
 #define MATCH(pattern, expr) \
     case (pattern): expr; break
@@ -35,17 +14,34 @@
     default: expr; break
 
 // clang-format off
-u64  exec_32      (cpu_t *cpu, u32 inst, u64 next_pc);
-u64  exec_16      (cpu_t *cpu, u16 inst, u64 next_pc);
-u64  exec_branch  (cpu_t *cpu, u32 inst, u64 next_pc);
-void exec_load    (cpu_t *cpu, u32 inst);
-void exec_store   (cpu_t *cpu, u32 inst);
-void exec_op_imm  (cpu_t *cpu, u32 inst);
-void exec_op_imm32(cpu_t *cpu, u32 inst);
-void exec_op_i    (cpu_t *cpu, u32 inst);
-void exec_op_i32  (cpu_t *cpu, u32 inst);
-void exec_op_m    (cpu_t *cpu, u32 inst);
-void exec_op_m32  (cpu_t *cpu, u32 inst);
-u64  exec_system  (cpu_t *cpu, u32 inst, u64 next_pc);
-void exec_op_a    (cpu_t *cpu, u32 inst);
+typedef enum {
+    OP_ILLEGAL = 0, OP_FENCE, OP_FENCE_I, OP_EBREAK, OP_SYS, OP_CSR, OP_AMO_W, OP_AMO_D, OP_M, OP_MW,
+    OP_LUI, OP_AUIPC, OP_JAL, OP_JALR,
+    OP_BEQ, OP_BNE, OP_BLT, OP_BGE, OP_BLTU, OP_BGEU,
+    OP_LB, OP_LH, OP_LW, OP_LD, OP_LBU, OP_LHU, OP_LWU,
+    OP_SB, OP_SH, OP_SW, OP_SD,
+    OP_ADDI, OP_SLLI, OP_SLTI, OP_SLTIU, OP_XORI, OP_SRLI, OP_SRAI, OP_ORI, OP_ANDI,
+    OP_ADDIW, OP_SLLIW, OP_SRLIW, OP_SRAIW,
+    OP_ADD, OP_SUB, OP_SLL, OP_SLT, OP_SLTU, OP_XOR, OP_SRL, OP_SRA, OP_OR, OP_AND,
+    OP_ADDW, OP_SUBW, OP_SLLW, OP_SRLW, OP_SRAW,
+} op_t;
+// clang-format on
+
+typedef struct {
+    u64 imm;
+    u8  op;
+    u8  rd;
+    u8  rs1;
+    u8  rs2;
+    u8  sub;
+    u8  len;
+} inst_t;
+
+// clang-format off
+inst_t decode_32(u32 inst);
+inst_t decode_16(u16 inst);
+u64    exec_inst(cpu_t *cpu, const inst_t *in);
+void   exec_m   (cpu_t *cpu, const inst_t *in);
+void   exec_a   (cpu_t *cpu, const inst_t *in);
+u64    exec_sys (cpu_t *cpu, const inst_t *in, u64 next_pc);
 // clang-format on
