@@ -20,6 +20,7 @@ int main(int argc, char **argv)
     clint_init();
     plic_init();
     uart_init();
+    virtio_blk_init(NULL);
     if (!elf_load(argv[1], &entry) && !bin_load(argv[1], DRAM_BASE)) return 1;
     cpu_reset(&cpu, entry);
 
