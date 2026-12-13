@@ -13,9 +13,11 @@ int main(int argc, char **argv)
     u64   tohost = argc > 2 ? strtoull(argv[2], NULL, 0) : 0x80001000ULL;
     u64   steps  = argc > 3 ? strtoull(argv[3], NULL, 0) : 1000000;
 
+    u64 entry = DRAM_BASE;
+
     mem_init();
-    if (!bin_load(argv[1], DRAM_BASE)) return 1;
-    cpu_reset(&cpu, DRAM_BASE);
+    if (!elf_load(argv[1], &entry) && !bin_load(argv[1], DRAM_BASE)) return 1;
+    cpu_reset(&cpu, entry);
 
     while (steps--) {
         cpu_step(&cpu);
