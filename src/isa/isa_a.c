@@ -4,27 +4,6 @@
 #include "rv/mmu.h"
 #include "rv/trap.h"
 
-static u64 amo_calc(u64 old, u64 src, bool is_signed, u32 op)
-{
-    switch (op) {
-    // AMOSWAP
-    MATCH(0, return src);
-    // AMOADD
-    MATCH(1, return old + src);
-    // AMOXOR
-    MATCH(2, return old ^ src);
-    // AMOAND
-    MATCH(3, return old & src);
-    // AMOOR
-    MATCH(4, return old | src);
-    // AMOMIN / AMOMINU
-    MATCH(5, return is_signed ? ((i64)old < (i64)src ? old : src) : (old < src ? old : src));
-    // AMOMAX / AMOMAXU
-    MATCH(6, return is_signed ? ((i64)old > (i64)src ? old : src) : (old > src ? old : src));
-    DEFAULT(return old);
-    }
-}
-
 static void exec_amo(cpu_t *cpu, u32 inst, bool is_word)
 {
     u64 addr  = VA_A;
@@ -69,23 +48,23 @@ static void exec_amo(cpu_t *cpu, u32 inst, bool is_word)
 
     switch (F5) {
     // AMOSWAP
-    MATCH(0x01, res = amo_calc(old, src, true, 0));
+    MATCH(0x01, res = src);
     // AMOADD
-    MATCH(0x00, res = amo_calc(old, src, true, 1));
+    MATCH(0x00, res = old + src);
     // AMOXOR
-    MATCH(0x04, res = amo_calc(old, src, true, 2));
+    MATCH(0x04, res = old ^ src);
     // AMOAND
-    MATCH(0x0c, res = amo_calc(old, src, true, 3));
+    MATCH(0x0c, res = old & src);
     // AMOOR
-    MATCH(0x08, res = amo_calc(old, src, true, 4));
+    MATCH(0x08, res = old | src);
     // AMOMIN
-    MATCH(0x10, res = amo_calc(s_old, s_src, true, 5));
+    MATCH(0x10, res = (i64)s_old < (i64)s_src ? old : src);
     // AMOMAX
-    MATCH(0x14, res = amo_calc(s_old, s_src, true, 6));
+    MATCH(0x14, res = (i64)s_old > (i64)s_src ? old : src);
     // AMOMINU
-    MATCH(0x18, res = amo_calc(old, src, false, 5));
+    MATCH(0x18, res = old < src ? old : src);
     // AMOMAXU
-    MATCH(0x1c, res = amo_calc(old, src, false, 6));
+    MATCH(0x1c, res = old > src ? old : src);
     DEFAULT(
         trap_raise(cpu, EXC_ILLEGAL_INST, inst);
         return);
