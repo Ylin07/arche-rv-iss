@@ -2,7 +2,7 @@ TARGET       ?= rviss
 BUILD        ?= build
 CC           ?= gcc
 RISCV_PREFIX ?= riscv64-linux-gnu-
-DEBUG        ?= 1
+DEBUG        ?= 0
 
 CFLAGS := -Wall -Wextra -std=gnu11 -Iinclude
 ifeq ($(DEBUG),1)
