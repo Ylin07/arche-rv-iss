@@ -52,3 +52,8 @@ void mem_write(u64 pa, u8 len, u64 val)
     const bus_dev_t *d = bus_find(pa, len);
     if (d && d->write) d->write(pa - d->base, len, val);
 }
+
+u8 *mem_dram(void)
+{
+    return ram_dram();
+}

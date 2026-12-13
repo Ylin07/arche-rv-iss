@@ -37,3 +37,8 @@ void ram_write(u64 pa, u8 len, u64 val)
 
     memcpy(dram + offset, &val, len);
 }
+
+u8 *ram_dram(void)
+{
+    return dram;
+}

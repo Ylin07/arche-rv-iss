@@ -23,6 +23,31 @@ typedef struct {
 
 static tlb_entry_t tlb[TLB_SIZE];
 
+static inline u8 *pa_to_dram(u64 pa, u64 len)
+{
+    u64 off = pa - DRAM_BASE;
+    return (pa >= DRAM_BASE && off <= DRAM_SIZE - len) ? (mem_dram() + off) : NULL;
+}
+
+static inline u64 fast_read(u64 pa, u8 len)
+{
+    u8 *p = pa_to_dram(pa, len);
+    if (!p) return mem_read(pa, len);
+    u64 val = 0;
+    memcpy(&val, p, len);
+    return val;
+}
+
+static inline void fast_write(u64 pa, u8 len, u64 val)
+{
+    u8 *p = pa_to_dram(pa, len);
+    if (!p) {
+        mem_write(pa, len, val);
+        return;
+    }
+    memcpy(p, &val, len);
+}
+
 void mmu_flush_tlb(void)
 {
     memset(tlb, 0, sizeof(tlb));
@@ -55,7 +80,7 @@ u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
         u64 addr  = table + index * 8;
 
         if (addr < DRAM_BASE || addr - DRAM_BASE > DRAM_SIZE - 8) goto access_fault;
-        u64 pte = mem_read(addr, 8);
+        u64 pte = fast_read(addr, 8);
         if (!(pte & PTE_V) || (!(pte & PTE_R) && (pte & PTE_W)) || BITS(pte, 63, 54)) goto page_fault;
 
         u64 base = BITS(pte, 53, 10) << 12;
@@ -86,17 +111,18 @@ u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
 
         // Single-hart hardware-managed A/D bits; update only after checks.
         u64 updated = pte | PTE_A | (access == MMU_STORE ? PTE_D : 0);
-        if (updated != pte) mem_write(addr, 8, updated);
+        if (updated != pte) fast_write(addr, 8, updated);
 
         u64 pa   = base | (va & offset_mask);
+        u64 ppn  = pa & ~PAGE_MASK;
         u8  perm = 0;
         if ((pte & PTE_X) && !(priv == PRIV_S && (pte & PTE_U))) perm |= (1u << MMU_FETCH);
         if ((pte & PTE_R) || (BITS(status, F_MXR) && (pte & PTE_X))) perm |= (1u << MMU_LOAD);
         if ((pte & PTE_W) && (updated & PTE_D)) perm |= (1u << MMU_STORE);
 
-        *e = (tlb_entry_t){
-            .vpn   = vpn,
-            .ppn   = pa & ~PAGE_MASK,
+        tlb[(va >> 12) & TLB_MASK] = (tlb_entry_t){
+            .vpn   = va >> 12,
+            .ppn   = ppn,
             .satp  = satp,
             .perm  = perm,
             .priv  = (u8)priv,
@@ -124,7 +150,7 @@ access_fault:
 static u16 mmu_fetch16(cpu_t *cpu, u64 va)
 {
     u64 pa = mmu_va2pa(cpu, va, MMU_FETCH);
-    return cpu->trapped ? 0 : (u16)mem_read(pa, 2);
+    return cpu->trapped ? 0 : (u16)fast_read(pa, 2);
 }
 
 u32 mmu_fetch(cpu_t *cpu, u64 va)
@@ -132,7 +158,7 @@ u32 mmu_fetch(cpu_t *cpu, u64 va)
     if ((va & PAGE_MASK) <= PAGE_SIZE - 4) {
         u64 pa = mmu_va2pa(cpu, va, MMU_FETCH);
         if (cpu->trapped) return 0;
-        u32 inst = (u32)mem_read(pa, 4);
+        u32 inst = (u32)fast_read(pa, 4);
         return (inst & 3) != 3 ? (inst & 0xffffu) : inst;
     }
 
@@ -146,7 +172,7 @@ u64 mmu_load(cpu_t *cpu, u64 va, u8 len)
 {
     if ((va & PAGE_MASK) + len <= PAGE_SIZE) {
         u64 pa = mmu_va2pa(cpu, va, MMU_LOAD);
-        return cpu->trapped ? 0 : mem_read(pa, len);
+        return cpu->trapped ? 0 : fast_read(pa, len);
     }
 
     u64 n1  = PAGE_SIZE - (va & PAGE_MASK);
@@ -157,7 +183,7 @@ u64 mmu_load(cpu_t *cpu, u64 va, u8 len)
 
     u64 val = 0;
     for (u8 i = 0; i < len; i++)
-        val |= mem_read(i < n1 ? pa1 + i : pa2 + i - n1, 1) << (i * 8);
+        val |= fast_read(i < n1 ? pa1 + i : pa2 + i - n1, 1) << (i * 8);
     return val;
 }
 
@@ -165,7 +191,7 @@ void mmu_store(cpu_t *cpu, u64 va, u8 len, u64 val)
 {
     if ((va & PAGE_MASK) + len <= PAGE_SIZE) {
         u64 pa = mmu_va2pa(cpu, va, MMU_STORE);
-        if (!cpu->trapped) mem_write(pa, len, val);
+        if (!cpu->trapped) fast_write(pa, len, val);
         return;
     }
 
@@ -176,5 +202,5 @@ void mmu_store(cpu_t *cpu, u64 va, u8 len, u64 val)
     if (cpu->trapped) return;
 
     for (u8 i = 0; i < len; i++)
-        mem_write(i < n1 ? pa1 + i : pa2 + i - n1, 1, (u8)(val >> (i * 8)));
+        fast_write(i < n1 ? pa1 + i : pa2 + i - n1, 1, (u8)(val >> (i * 8)));
 }
