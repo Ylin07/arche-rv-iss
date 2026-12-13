@@ -13,6 +13,7 @@ void cpu_reset(cpu_t *cpu, u64 reset_pc)
     memset(cpu, 0, sizeof(*cpu));
     cpu->pc   = reset_pc;
     cpu->priv = PRIV_M;
+    mmu_flush_tlb();
 }
 
 void cpu_step(cpu_t *cpu)

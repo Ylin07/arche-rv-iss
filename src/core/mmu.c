@@ -4,8 +4,29 @@
 #include "rv/mem.h"
 #include "rv/trap.h"
 
+#include <string.h>
+
 #define PAGE_SIZE 4096ULL
 #define PAGE_MASK (PAGE_SIZE - 1)
+#define TLB_SIZE  256
+#define TLB_MASK  (TLB_SIZE - 1)
+
+typedef struct {
+    u64  vpn;
+    u64  ppn;
+    u64  satp;
+    u8   perm;
+    u8   priv;
+    u8   flags;
+    bool valid;
+} tlb_entry_t;
+
+static tlb_entry_t tlb[TLB_SIZE];
+
+void mmu_flush_tlb(void)
+{
+    memset(tlb, 0, sizeof(tlb));
+}
 
 u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
 {
@@ -17,6 +38,14 @@ u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
     priv_t priv   = cpu->priv;
     if (priv == PRIV_M && access != MMU_FETCH && BITS(status, F_MPRV)) priv = (priv_t)BITS(status, F_MPP);
     if (priv == PRIV_M) return va;
+
+    u64          vpn   = va >> 12;
+    u8           flags = (u8)(BITS(status, F_SUM) | (BITS(status, F_MXR) << 1));
+    tlb_entry_t *e     = &tlb[vpn & TLB_MASK];
+    if (e->valid && e->vpn == vpn && e->satp == satp && e->priv == (u8)priv && e->flags == flags &&
+        (e->perm & (1u << access))) {
+        return e->ppn | (va & PAGE_MASK);
+    }
 
     if (mode != SATP_SV39 || (u64)SEXT(va, 39) != va) goto page_fault;
 
@@ -58,7 +87,23 @@ u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
         // Single-hart hardware-managed A/D bits; update only after checks.
         u64 updated = pte | PTE_A | (access == MMU_STORE ? PTE_D : 0);
         if (updated != pte) mem_write(addr, 8, updated);
-        return base | (va & offset_mask);
+
+        u64 pa   = base | (va & offset_mask);
+        u8  perm = 0;
+        if ((pte & PTE_X) && !(priv == PRIV_S && (pte & PTE_U))) perm |= (1u << MMU_FETCH);
+        if ((pte & PTE_R) || (BITS(status, F_MXR) && (pte & PTE_X))) perm |= (1u << MMU_LOAD);
+        if ((pte & PTE_W) && (updated & PTE_D)) perm |= (1u << MMU_STORE);
+
+        *e = (tlb_entry_t){
+            .vpn   = vpn,
+            .ppn   = pa & ~PAGE_MASK,
+            .satp  = satp,
+            .perm  = perm,
+            .priv  = (u8)priv,
+            .flags = flags,
+            .valid = true,
+        };
+        return pa;
     }
 
 page_fault:

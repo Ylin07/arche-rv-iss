@@ -1,6 +1,7 @@
 #include "internal.h"
 
 #include "rv/csr.h"
+#include "rv/mmu.h"
 #include "rv/trap.h"
 
 static u64 exec_sys_priv(cpu_t *cpu, u32 inst, u64 next_pc)
@@ -23,7 +24,10 @@ static u64 exec_sys_priv(cpu_t *cpu, u32 inst, u64 next_pc)
           if (cpu->priv < PRIV_M && BITS(CSR_R(cpu, C_MSTATUS), F_TW)) trap_raise(cpu, EXC_ILLEGAL_INST, inst));
     // SFENCE.VMA
     MATCH(0x12000073,
-          if (cpu->priv == PRIV_U || (cpu->priv == PRIV_S && BITS(CSR_R(cpu, C_MSTATUS), F_TVM))) trap_raise(cpu, EXC_ILLEGAL_INST, inst));
+          if (cpu->priv == PRIV_U || (cpu->priv == PRIV_S && BITS(CSR_R(cpu, C_MSTATUS), F_TVM)))
+              trap_raise(cpu, EXC_ILLEGAL_INST, inst);
+          else
+              mmu_flush_tlb());
     DEFAULT(trap_raise(cpu, EXC_ILLEGAL_INST, inst));
     }
 
