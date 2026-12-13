@@ -3,4 +3,7 @@
 #include "rv/cpu.h"
 #include "rv/types.h"
 
-u64 isa_exec(cpu_t *cpu, u32 inst);
+// clang-format off
+u64  isa_step        (cpu_t *cpu);
+void isa_icache_flush(void);
+// clang-format on

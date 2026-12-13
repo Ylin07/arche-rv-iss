@@ -1,5 +1,6 @@
 #include "internal.h"
 
+#include "rv/isa.h"
 #include "rv/mmu.h"
 #include "rv/trap.h"
 
@@ -99,7 +100,7 @@ u64 exec_inst(cpu_t *cpu, const inst_t *in)
     MATCH(OP_SYS, next_pc = exec_sys(cpu, in, next_pc));
     MATCH(OP_CSR, next_pc = exec_sys(cpu, in, next_pc));
     MATCH(OP_FENCE, (void)0);
-    MATCH(OP_FENCE_I, (void)0);
+    MATCH(OP_FENCE_I, isa_icache_flush());
     MATCH(OP_EBREAK, trap_raise(cpu, EXC_BREAKPOINT, 0));
     DEFAULT(trap_raise(cpu, EXC_ILLEGAL_INST, (u32)IMM));
     }

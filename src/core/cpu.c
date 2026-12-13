@@ -14,6 +14,7 @@ void cpu_reset(cpu_t *cpu, u64 reset_pc)
     cpu->pc   = reset_pc;
     cpu->priv = PRIV_M;
     mmu_flush_tlb();
+    isa_icache_flush();
 }
 
 void cpu_step(cpu_t *cpu)
@@ -26,10 +27,7 @@ void cpu_step(cpu_t *cpu)
 
     if (trap_check_interrupt(cpu)) return;
 
-    u32 inst = mmu_fetch(cpu, cpu->pc);
-    if (cpu->trapped) return;
-
-    u64 next_pc = isa_exec(cpu, inst);
+    u64 next_pc = isa_step(cpu);
 
     if (!cpu->trapped) {
         cpu->instret++;

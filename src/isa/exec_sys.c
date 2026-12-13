@@ -2,6 +2,7 @@
 
 #include "rv/bits.h"
 #include "rv/csr.h"
+#include "rv/isa.h"
 #include "rv/mmu.h"
 #include "rv/trap.h"
 
@@ -43,8 +44,10 @@ u64 exec_sys(cpu_t *cpu, const inst_t *in, u64 next_pc)
     MATCH(0x12000073,
           if (cpu->priv == PRIV_U || (cpu->priv == PRIV_S && BITS(CSR_R(cpu, C_MSTATUS), F_TVM)))
               trap_raise(cpu, EXC_ILLEGAL_INST, raw);
-          else
-              mmu_flush_tlb());
+          else {
+              mmu_flush_tlb();
+              isa_icache_flush();
+          });
     DEFAULT(trap_raise(cpu, EXC_ILLEGAL_INST, raw));
     }
 
