@@ -18,6 +18,7 @@ int main(int argc, char **argv)
 
     mem_init();
     clint_init();
+    plic_init();
     uart_init();
     if (!elf_load(argv[1], &entry) && !bin_load(argv[1], DRAM_BASE)) return 1;
     cpu_reset(&cpu, entry);

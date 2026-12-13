@@ -20,6 +20,7 @@ void cpu_step(cpu_t *cpu)
     cpu->trapped = false;
     cpu->cycle++;
     clint_tick(cpu);
+    plic_tick(cpu);
 
     if (trap_check_interrupt(cpu)) return;
 
