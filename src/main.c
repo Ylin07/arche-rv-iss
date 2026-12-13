@@ -21,7 +21,7 @@ int main(int argc, char **argv)
 
     while (steps--) {
         cpu_step(&cpu);
-        u64 result = mem_read32(tohost);
+        u64 result = mem_read(tohost, 4);
         if (result == 1) return 0;
         if (result != 0) {
             fprintf(stderr, "test failed: tohost=%llu\n", (unsigned long long)result);

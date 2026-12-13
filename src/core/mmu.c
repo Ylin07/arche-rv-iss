@@ -26,7 +26,7 @@ u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
         u64 addr  = table + index * 8;
 
         if (addr < DRAM_BASE || addr - DRAM_BASE > DRAM_SIZE - 8) goto access_fault;
-        u64 pte = mem_read64(addr);
+        u64 pte = mem_read(addr, 8);
         if (!(pte & PTE_V) || (!(pte & PTE_R) && (pte & PTE_W)) || BITS(pte, 63, 54)) goto page_fault;
 
         u64 base = BITS(pte, 53, 10) << 12;
@@ -57,7 +57,7 @@ u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
 
         // Single-hart hardware-managed A/D bits; update only after checks.
         u64 updated = pte | PTE_A | (access == MMU_STORE ? PTE_D : 0);
-        if (updated != pte) mem_write64(addr, updated);
+        if (updated != pte) mem_write(addr, 8, updated);
         return base | (va & offset_mask);
     }
 
@@ -79,21 +79,14 @@ access_fault:
 u32 mmu_fetch(cpu_t *cpu, u64 va)
 {
     u64 pa = mmu_va2pa(cpu, va, MMU_FETCH);
-    return cpu->trapped ? 0 : mem_read32(pa);
+    return cpu->trapped ? 0 : (u32)mem_read(pa, 4);
 }
 
 u64 mmu_load(cpu_t *cpu, u64 va, u8 len)
 {
     if ((va & PAGE_MASK) + len <= PAGE_SIZE) {
         u64 pa = mmu_va2pa(cpu, va, MMU_LOAD);
-        if (cpu->trapped) return 0;
-        switch (len) {
-        case 1: return mem_read8(pa);
-        case 2: return mem_read16(pa);
-        case 4: return mem_read32(pa);
-        case 8: return mem_read64(pa);
-        }
-        return 0;
+        return cpu->trapped ? 0 : mem_read(pa, len);
     }
 
     u64 n1  = PAGE_SIZE - (va & PAGE_MASK);
@@ -104,7 +97,7 @@ u64 mmu_load(cpu_t *cpu, u64 va, u8 len)
 
     u64 val = 0;
     for (u8 i = 0; i < len; i++)
-        val |= (u64)mem_read8(i < n1 ? pa1 + i : pa2 + i - n1) << (i * 8);
+        val |= mem_read(i < n1 ? pa1 + i : pa2 + i - n1, 1) << (i * 8);
     return val;
 }
 
@@ -112,13 +105,7 @@ void mmu_store(cpu_t *cpu, u64 va, u8 len, u64 val)
 {
     if ((va & PAGE_MASK) + len <= PAGE_SIZE) {
         u64 pa = mmu_va2pa(cpu, va, MMU_STORE);
-        if (cpu->trapped) return;
-        switch (len) {
-        case 1: mem_write8(pa, (u8)val); break;
-        case 2: mem_write16(pa, (u16)val); break;
-        case 4: mem_write32(pa, (u32)val); break;
-        case 8: mem_write64(pa, val); break;
-        }
+        if (!cpu->trapped) mem_write(pa, len, val);
         return;
     }
 
@@ -129,5 +116,5 @@ void mmu_store(cpu_t *cpu, u64 va, u8 len, u64 val)
     if (cpu->trapped) return;
 
     for (u8 i = 0; i < len; i++)
-        mem_write8(i < n1 ? pa1 + i : pa2 + i - n1, (u8)(val >> (i * 8)));
+        mem_write(i < n1 ? pa1 + i : pa2 + i - n1, 1, (u8)(val >> (i * 8)));
 }

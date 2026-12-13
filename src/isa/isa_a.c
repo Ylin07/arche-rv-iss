@@ -28,7 +28,8 @@ static u64 amo_calc(u64 old, u64 src, bool is_signed, u32 op)
 static void exec_amo(cpu_t *cpu, u32 inst, bool is_word)
 {
     u64 addr  = VA_A;
-    u64 align = is_word ? 0x3 : 0x7;
+    u8  len   = is_word ? 4 : 8;
+    u64 align = len - 1;
 
     if (addr & align) {
         trap_raise(cpu, (F5 == 0x2) ? EXC_LOAD_ADDR_MISALIGNED : EXC_STORE_ADDR_MISALIGNED, addr);
@@ -40,19 +41,17 @@ static void exec_amo(cpu_t *cpu, u32 inst, bool is_word)
 
     // LR.W / LR.D
     if (F5 == 0x2) {
+        u64 val        = mem_read(pa, len);
         cpu->res_addr  = pa;
         cpu->res_valid = true;
-        SET_RD(is_word ? (u64)(i64)(i32)mem_read32(pa) : mem_read64(pa));
+        SET_RD(is_word ? (u64)(i64)(i32)val : val);
         return;
     }
 
     // SC.W / SC.D
     if (F5 == 0x3) {
         if (cpu->res_valid && cpu->res_addr == pa) {
-            if (is_word)
-                mem_write32(pa, (u32)RS2);
-            else
-                mem_write64(pa, RS2);
+            mem_write(pa, len, RS2);
             SET_RD(0);
         } else {
             SET_RD(1);
@@ -62,7 +61,7 @@ static void exec_amo(cpu_t *cpu, u32 inst, bool is_word)
     }
 
     // AMO.W / AMO.D
-    u64 old   = is_word ? (u64)mem_read32(pa) : mem_read64(pa);
+    u64 old   = mem_read(pa, len);
     u64 src   = is_word ? (u64)(u32)RS2 : RS2;
     u64 s_old = is_word ? (u64)(i64)(i32)old : old;
     u64 s_src = is_word ? (u64)(i64)(i32)src : src;
@@ -92,11 +91,7 @@ static void exec_amo(cpu_t *cpu, u32 inst, bool is_word)
         return);
     }
 
-    if (is_word)
-        mem_write32(pa, (u32)res);
-    else
-        mem_write64(pa, res);
-
+    mem_write(pa, len, res);
     cpu->res_valid = false;
     SET_RD(s_old);
 }
