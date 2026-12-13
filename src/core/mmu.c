@@ -9,14 +9,14 @@
 
 u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
 {
+    u64 satp = CSR_R(cpu, C_SATP);
+    u64 mode = BITS(satp, F_SATP_MODE);
+    if (mode == SATP_BARE) return va;
+
     u64    status = CSR_R(cpu, C_MSTATUS);
-    u64    satp   = CSR_R(cpu, C_SATP);
-    u64    mode   = BITS(satp, F_SATP_MODE);
     priv_t priv   = cpu->priv;
-
     if (priv == PRIV_M && access != MMU_FETCH && BITS(status, F_MPRV)) priv = (priv_t)BITS(status, F_MPP);
-
-    if (priv == PRIV_M || mode == SATP_BARE) return va;
+    if (priv == PRIV_M) return va;
 
     if (mode != SATP_SV39 || (u64)SEXT(va, 39) != va) goto page_fault;
 
