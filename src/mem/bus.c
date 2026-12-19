@@ -1,19 +1,32 @@
 #include "rv/bus.h"
 
-#include "internal.h"
-
-#include "rv/mem.h"
+#include <stdlib.h>
+#include <string.h>
 
 #define BUS_MAX_DEVS 16
 
+static u8       *dram;
 static bus_dev_t devs[BUS_MAX_DEVS];
 static unsigned  dev_count;
+
+void bus_init(void)
+{
+    dev_count = 0;
+    free(dram);
+    dram = (u8 *)calloc(1, DRAM_SIZE);
+}
 
 bool bus_register(bus_dev_t dev)
 {
     if (dev_count >= BUS_MAX_DEVS || dev.size == 0) return false;
     devs[dev_count++] = dev;
     return true;
+}
+
+u8 *bus_map(u64 pa, u64 len)
+{
+    if (pa < DRAM_BASE || len > DRAM_SIZE || (pa - DRAM_BASE) > DRAM_SIZE - len) return NULL;
+    return dram + (pa - DRAM_BASE);
 }
 
 static const bus_dev_t *bus_find(u64 pa, u8 len)
@@ -25,35 +38,31 @@ static const bus_dev_t *bus_find(u64 pa, u8 len)
     return NULL;
 }
 
-void mem_init(void)
+u64 bus_read(u64 pa, u8 len)
 {
-    dev_count = 0;
-    ram_init();
-}
+    if (len == 0 || len > 8) return 0;
 
-void mem_load(u64 pa, const void *src, u64 size)
-{
-    ram_load(pa, src, size);
-}
+    u8 *p = bus_map(pa, len);
+    if (p) {
+        u64 val = 0;
+        memcpy(&val, p, len);
+        return val;
+    }
 
-u64 mem_read(u64 pa, u8 len)
-{
-    if (pa >= DRAM_BASE && (pa - DRAM_BASE) <= DRAM_SIZE - len) return ram_read(pa, len);
     const bus_dev_t *d = bus_find(pa, len);
     return (d && d->read) ? d->read(pa - d->base, len) : 0;
 }
 
-void mem_write(u64 pa, u8 len, u64 val)
+void bus_write(u64 pa, u8 len, u64 val)
 {
-    if (pa >= DRAM_BASE && (pa - DRAM_BASE) <= DRAM_SIZE - len) {
-        ram_write(pa, len, val);
+    if (len == 0 || len > 8) return;
+
+    u8 *p = bus_map(pa, len);
+    if (p) {
+        memcpy(p, &val, len);
         return;
     }
+
     const bus_dev_t *d = bus_find(pa, len);
     if (d && d->write) d->write(pa - d->base, len, val);
-}
-
-u8 *mem_dram(void)
-{
-    return ram_dram();
 }

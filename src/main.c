@@ -1,7 +1,7 @@
+#include "rv/bus.h"
 #include "rv/cpu.h"
 #include "rv/dev.h"
 #include "rv/loader.h"
-#include "rv/mem.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,7 +23,7 @@ int main(int argc, char **argv)
     cpu_t cpu;
     u64   entry = DRAM_BASE;
 
-    mem_init();
+    bus_init();
     clint_init();
     plic_init();
     uart_init();
@@ -42,7 +42,7 @@ int main(int argc, char **argv)
 
     while (steps--) {
         cpu_step(&cpu);
-        u64 result = mem_read(tohost, 4);
+        u64 result = bus_read(tohost, 4);
         if (result == 1) return 0;
         if (result != 0) {
             fprintf(stderr, "test failed: tohost=%llu\n", (unsigned long long)result);

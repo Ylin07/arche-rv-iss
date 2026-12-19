@@ -1,5 +1,5 @@
+#include "rv/bus.h"
 #include "rv/loader.h"
-#include "rv/mem.h"
 
 #include <elf.h>
 #include <stdio.h>
@@ -8,34 +8,14 @@
 static bool load_segment(FILE *f, const Elf64_Phdr *ph)
 {
     u64 pa = ph->p_paddr ? ph->p_paddr : ph->p_vaddr;
-
     if (ph->p_filesz > ph->p_memsz) return false;
-    if (pa < DRAM_BASE || pa >= DRAM_BASE + DRAM_SIZE) return false;
-    if (ph->p_memsz > DRAM_SIZE - (pa - DRAM_BASE)) return false;
+
+    u8 *dst = bus_map(pa, ph->p_memsz);
+    if (!dst) return false;
 
     if (fseek(f, (long)ph->p_offset, SEEK_SET) != 0) return false;
-
-    u8  buf[4096];
-    u64 off = 0;
-
-    while (off < ph->p_filesz) {
-        u64 chunk = ph->p_filesz - off;
-        if (chunk > sizeof(buf)) chunk = sizeof(buf);
-        if (fread(buf, 1, chunk, f) != chunk) return false;
-        mem_load(pa + off, buf, chunk);
-        off += chunk;
-    }
-
-    if (off < ph->p_memsz) {
-        memset(buf, 0, sizeof(buf));
-        while (off < ph->p_memsz) {
-            u64 chunk = ph->p_memsz - off;
-            if (chunk > sizeof(buf)) chunk = sizeof(buf);
-            mem_load(pa + off, buf, chunk);
-            off += chunk;
-        }
-    }
-
+    if (ph->p_filesz > 0 && fread(dst, 1, ph->p_filesz, f) != ph->p_filesz) return false;
+    if (ph->p_memsz > ph->p_filesz) memset(dst + ph->p_filesz, 0, ph->p_memsz - ph->p_filesz);
     return true;
 }
 

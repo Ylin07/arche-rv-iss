@@ -1,9 +1,9 @@
 #include "rv/bus.h"
 #include "rv/dev.h"
-#include "rv/mem.h"
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #define VIRTIO_MAGIC      0x74726976u
 #define VIRTIO_VENDOR     0x554d4551u
@@ -52,48 +52,48 @@ static void set_hi(u64 *reg, u32 val)
 static void virtio_process_req(u16 head)
 {
     u64 d0 = desc_addr + (u64)head * 16;
-    u64 h  = mem_read(d0, 8);
-    u16 i1 = (u16)mem_read(d0 + 14, 2);
+    u64 h  = bus_read(d0, 8);
+    u16 i1 = (u16)bus_read(d0 + 14, 2);
 
     u64 d1   = desc_addr + (u64)i1 * 16;
-    u64 buf  = mem_read(d1, 8);
-    u32 len  = (u32)mem_read(d1 + 8, 4);
-    u16 i2   = (u16)mem_read(d1 + 14, 2);
+    u64 buf  = bus_read(d1, 8);
+    u32 len  = (u32)bus_read(d1 + 8, 4);
+    u16 i2   = (u16)bus_read(d1 + 14, 2);
     u64 d2   = desc_addr + (u64)i2 * 16;
-    u64 stat = mem_read(d2, 8);
+    u64 stat = bus_read(d2, 8);
 
-    u32 type   = (u32)mem_read(h, 4);
-    u64 sector = mem_read(h + 8, 8);
+    u32 type   = (u32)bus_read(h, 4);
+    u64 sector = bus_read(h + 8, 8);
     u64 off    = sector * VIRTIO_BLK_SECTOR;
     u8  res    = 1; // IOERR
 
-    if (off <= disk_size && len <= disk_size - off) {
+    u8 *dst = bus_map(buf, len);
+    if (dst && off <= disk_size && len <= disk_size - off) {
         if (type == 0) {
-            mem_load(buf, disk + off, len);
+            memcpy(dst, disk + off, len);
             res = 0;
         } else if (type == 1) {
-            for (u32 i = 0; i < len; i++)
-                disk[off + i] = (u8)mem_read(buf + i, 1);
+            memcpy(disk + off, dst, len);
             res = 0;
         }
     }
 
-    mem_write(stat, 1, res);
+    bus_write(stat, 1, res);
 
-    u16 used_idx = (u16)mem_read(used_addr + 2, 2);
+    u16 used_idx = (u16)bus_read(used_addr + 2, 2);
     u64 elem     = used_addr + 4 + (u64)(used_idx % queue_num) * 8;
-    mem_write(elem, 4, head);
-    mem_write(elem + 4, 4, (type == 0 ? len : 0) + 1);
-    mem_write(used_addr + 2, 2, used_idx + 1);
+    bus_write(elem, 4, head);
+    bus_write(elem + 4, 4, (type == 0 ? len : 0) + 1);
+    bus_write(used_addr + 2, 2, used_idx + 1);
 }
 
 static void virtio_notify(void)
 {
     if (!queue_ready || queue_num == 0 || !disk) return;
 
-    u16 avail_idx = (u16)mem_read(avail_addr + 2, 2);
+    u16 avail_idx = (u16)bus_read(avail_addr + 2, 2);
     while (last_avail != avail_idx) {
-        u16 head = (u16)mem_read(avail_addr + 4 + (u64)(last_avail % queue_num) * 2, 2);
+        u16 head = (u16)bus_read(avail_addr + 4 + (u64)(last_avail % queue_num) * 2, 2);
         virtio_process_req(head);
         last_avail++;
     }

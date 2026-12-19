@@ -1,6 +1,6 @@
 #include "internal.h"
 
-#include "rv/mem.h"
+#include "rv/bus.h"
 #include "rv/mmu.h"
 #include "rv/trap.h"
 
@@ -20,7 +20,7 @@ void exec_a(cpu_t *cpu, const inst_t *in)
 
     // LR.W / LR.D
     if (in->sub == 0x2) {
-        u64 val        = mem_read(pa, len);
+        u64 val        = bus_read(pa, len);
         cpu->res_addr  = pa;
         cpu->res_valid = true;
         SET_RD(is_word ? (u64)(i64)(i32)val : val);
@@ -30,7 +30,7 @@ void exec_a(cpu_t *cpu, const inst_t *in)
     // SC.W / SC.D
     if (in->sub == 0x3) {
         if (cpu->res_valid && cpu->res_addr == pa) {
-            mem_write(pa, len, RS2);
+            bus_write(pa, len, RS2);
             SET_RD(0);
         } else {
             SET_RD(1);
@@ -40,7 +40,7 @@ void exec_a(cpu_t *cpu, const inst_t *in)
     }
 
     // AMO.W / AMO.D
-    u64 old   = mem_read(pa, len);
+    u64 old   = bus_read(pa, len);
     u64 src   = is_word ? (u64)(u32)RS2 : RS2;
     u64 s_old = is_word ? (u64)(i64)(i32)old : old;
     u64 s_src = is_word ? (u64)(i64)(i32)src : src;
@@ -61,7 +61,7 @@ void exec_a(cpu_t *cpu, const inst_t *in)
         return);
     }
 
-    mem_write(pa, len, res);
+    bus_write(pa, len, res);
     cpu->res_valid = false;
     SET_RD(s_old);
 }
