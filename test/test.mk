@@ -3,9 +3,10 @@ RV_GROUPS ?= rv64ui rv64um rv64ua rv64uc rv64mi rv64si
 RV_ELFS   := $(patsubst $(RV_ROOT)/isa/%.S,$(BUILD)/tests/riscv/%.elf,\
                  $(foreach g,$(RV_GROUPS),$(wildcard $(RV_ROOT)/isa/$(g)/*.S)))
 
-BENCH_NAMES := dhrystone median multiply qsort towers
-BENCH_ELFS  := $(patsubst %,$(BUILD)/tests/bench/%.elf,$(BENCH_NAMES))
-BENCH_COMMON := $(RV_ROOT)/benchmarks/common
+BENCH_ROOT   := test/benchmarks
+BENCH_COMMON := $(BENCH_ROOT)/common
+BENCH_NAMES  := coremark dhrystone
+BENCH_ELFS   := $(patsubst %,$(BUILD)/tests/bench/%.elf,$(BENCH_NAMES))
 
 DEV_ELFS  := $(patsubst test/dev-tests/%.S,$(BUILD)/tests/dev/%.elf,\
                  $(wildcard test/dev-tests/*.S))
@@ -13,8 +14,8 @@ DEV_ELFS  := $(patsubst test/dev-tests/%.S,$(BUILD)/tests/dev/%.elf,\
 RV_COMMON := -march=rv64gc -mabi=lp64d -static -mcmodel=medany -nostdlib -nostartfiles -Wl,--no-warn-rwx-segments
 ISA_FLAGS := $(RV_COMMON) -fvisibility=hidden -I$(RV_ROOT)/env -I$(RV_ROOT)/isa/macros/scalar -T$(RV_ROOT)/env/link.ld
 DEV_FLAGS := $(RV_COMMON) -Ttest/dev-tests/link.ld
-BENCH_FLAGS := $(RV_COMMON) -O2 -std=gnu99 -Wno-implicit-int -Wno-implicit-function-declaration \
-               -fno-common -fno-builtin-printf -DNO_FP -DPREALLOCATE=1 -DHOST_DEBUG=0 \
+BENCH_FLAGS := $(RV_COMMON) -O2 -fno-common -fno-builtin-printf -fno-tree-loop-distribute-patterns \
+               -DNO_FP -DPREALLOCATE=1 -DHOST_DEBUG=0 \
                -I$(BENCH_COMMON) -I$(RV_ROOT) -T$(BENCH_COMMON)/test.ld
 
 .PHONY: test test-riscv test-dev bench
@@ -29,10 +30,11 @@ $(BUILD)/tests/dev/%.elf: test/dev-tests/%.S test/dev-tests/link.ld
 	@echo "[TEST-CC] $<"
 	@$(RISCV_PREFIX)gcc $(DEV_FLAGS) -MMD -MP $< -o $@
 
+$(BUILD)/tests/bench/dhrystone.elf: BENCH_EXTRA := -std=gnu99 -Wno-implicit-int -Wno-implicit-function-declaration
 $(BUILD)/tests/bench/%.elf: $(BENCH_COMMON)/crt.S $(BENCH_COMMON)/syscalls.c $(BENCH_COMMON)/test.ld
 	@mkdir -p $(dir $@)
 	@echo "[BENCH-CC] $*"
-	@$(RISCV_PREFIX)gcc $(BENCH_FLAGS) -I$(RV_ROOT)/benchmarks/$* $(BENCH_COMMON)/crt.S $(BENCH_COMMON)/syscalls.c $(RV_ROOT)/benchmarks/$*/*.c -o $@
+	@$(RISCV_PREFIX)gcc $(BENCH_FLAGS) $(BENCH_EXTRA) -I$(BENCH_ROOT)/$* $(BENCH_COMMON)/crt.S $(BENCH_COMMON)/syscalls.c $(wildcard $(BENCH_ROOT)/$*/*.c) -o $@
 
 -include $(RV_ELFS:.elf=.d) $(DEV_ELFS:.elf=.d)
 
@@ -59,8 +61,8 @@ bench: all $(BENCH_ELFS)
 		name=$$(basename $$elf .elf); \
 		tohost=$$(readelf -s $$elf | awk '$$8 == "tohost" { print "0x" $$2 }'); \
 		t0=$$(date +%s%N); \
-		out=$$($(BUILD)/$(TARGET) $$elf $$tohost 500000000) || { echo "[BENCH] $$name FAIL"; exit 1; }; \
+		out=$$($(BUILD)/$(TARGET) $$elf $$tohost 2000000000) || { echo "[BENCH] $$name FAIL"; exit 1; }; \
 		t1=$$(date +%s%N); \
 		insts=$$(printf "%s\n" "$$out" | awk '/^minstret =/ { print $$3 }'); \
-		awk -v n="$$name" -v i="$$insts" -v d=$$((t1 - t0)) 'BEGIN { printf "[BENCH] %-12s %8d insts   %6.2f MIPS\n", n, i, (i * 1000.0) / d }'; \
+		awk -v n="$$name" -v i="$$insts" -v d=$$((t1 - t0)) 'BEGIN { printf "[BENCH] %-10s %10d insts   %.3fs   %6.2f MIPS\n", n, i, d/1e9, (i * 1000.0) / d }'; \
 	done
