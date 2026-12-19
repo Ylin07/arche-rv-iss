@@ -15,6 +15,7 @@ typedef struct {
     u64  vpn;
     u64  ppn;
     u64  satp;
+    u8  *host;
     u8   perm;
     u8   priv;
     u8   flags;
@@ -26,6 +27,31 @@ static tlb_entry_t tlb[TLB_SIZE];
 void mmu_flush_tlb(void)
 {
     memset(tlb, 0, sizeof(tlb));
+}
+
+static inline tlb_entry_t *tlb_lookup(u64 vpn, u64 satp, priv_t priv, u8 flags, mmu_access_t access)
+{
+    tlb_entry_t *e = &tlb[vpn & TLB_MASK];
+    if (e->valid && e->vpn == vpn && e->satp == satp && e->priv == (u8)priv && e->flags == flags &&
+        (e->perm & (1u << access))) {
+        return e;
+    }
+    return NULL;
+}
+
+static inline u8 *mmu_host(const cpu_t *cpu, u64 va, mmu_access_t access)
+{
+    u64 satp = CSR_R(cpu, C_SATP);
+    if (BITS(satp, F_SATP_MODE) == SATP_BARE) return bus_map(va & ~PAGE_MASK, PAGE_SIZE);
+
+    u64    status = CSR_R(cpu, C_MSTATUS);
+    priv_t priv   = cpu->priv;
+    if (priv == PRIV_M && access != MMU_FETCH && BITS(status, F_MPRV)) priv = (priv_t)BITS(status, F_MPP);
+    if (priv == PRIV_M) return bus_map(va & ~PAGE_MASK, PAGE_SIZE);
+
+    u8           flags = (u8)(BITS(status, F_SUM) | (BITS(status, F_MXR) << 1));
+    tlb_entry_t *e     = tlb_lookup(va >> 12, satp, priv, flags, access);
+    return e ? e->host : NULL;
 }
 
 u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
@@ -41,11 +67,8 @@ u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
 
     u64          vpn   = va >> 12;
     u8           flags = (u8)(BITS(status, F_SUM) | (BITS(status, F_MXR) << 1));
-    tlb_entry_t *e     = &tlb[vpn & TLB_MASK];
-    if (e->valid && e->vpn == vpn && e->satp == satp && e->priv == (u8)priv && e->flags == flags &&
-        (e->perm & (1u << access))) {
-        return e->ppn | (va & PAGE_MASK);
-    }
+    tlb_entry_t *e     = tlb_lookup(vpn, satp, priv, flags, access);
+    if (e) return e->ppn | (va & PAGE_MASK);
 
     if (mode != SATP_SV39 || (u64)SEXT(va, 39) != va) goto page_fault;
 
@@ -97,10 +120,11 @@ u64 mmu_va2pa(cpu_t *cpu, u64 va, mmu_access_t access)
         if ((pte & PTE_R) || (BITS(status, F_MXR) && (pte & PTE_X))) perm |= (1u << MMU_LOAD);
         if ((pte & PTE_W) && (updated & PTE_D)) perm |= (1u << MMU_STORE);
 
-        tlb[(va >> 12) & TLB_MASK] = (tlb_entry_t){
-            .vpn   = va >> 12,
+        tlb[vpn & TLB_MASK] = (tlb_entry_t){
+            .vpn   = vpn,
             .ppn   = ppn,
             .satp  = satp,
+            .host  = bus_map(ppn, PAGE_SIZE),
             .perm  = perm,
             .priv  = (u8)priv,
             .flags = flags,
@@ -132,10 +156,17 @@ static u16 mmu_fetch16(cpu_t *cpu, u64 va)
 
 u32 mmu_fetch(cpu_t *cpu, u64 va)
 {
-    if ((va & PAGE_MASK) <= PAGE_SIZE - 4) {
-        u64 pa = mmu_va2pa(cpu, va, MMU_FETCH);
-        if (cpu->trapped) return 0;
-        u32 inst = (u32)bus_read(pa, 4);
+    u64 off = va & PAGE_MASK;
+    if (off <= PAGE_SIZE - 4) {
+        u8 *hp = mmu_host(cpu, va, MMU_FETCH);
+        u32 inst;
+        if (hp) {
+            memcpy(&inst, hp + off, 4);
+        } else {
+            u64 pa = mmu_va2pa(cpu, va, MMU_FETCH);
+            if (cpu->trapped) return 0;
+            inst = (u32)bus_read(pa, 4);
+        }
         return (inst & 3) != 3 ? (inst & 0xffffu) : inst;
     }
 
@@ -147,12 +178,19 @@ u32 mmu_fetch(cpu_t *cpu, u64 va)
 
 u64 mmu_load(cpu_t *cpu, u64 va, u8 len)
 {
-    if ((va & PAGE_MASK) + len <= PAGE_SIZE) {
+    u64 off = va & PAGE_MASK;
+    if (off + len <= PAGE_SIZE) {
+        u8 *hp = mmu_host(cpu, va, MMU_LOAD);
+        if (hp) {
+            u64 val = 0;
+            memcpy(&val, hp + off, len);
+            return val;
+        }
         u64 pa = mmu_va2pa(cpu, va, MMU_LOAD);
         return cpu->trapped ? 0 : bus_read(pa, len);
     }
 
-    u64 n1  = PAGE_SIZE - (va & PAGE_MASK);
+    u64 n1  = PAGE_SIZE - off;
     u64 pa1 = mmu_va2pa(cpu, va, MMU_LOAD);
     if (cpu->trapped) return 0;
     u64 pa2 = mmu_va2pa(cpu, va + n1, MMU_LOAD);
@@ -166,13 +204,19 @@ u64 mmu_load(cpu_t *cpu, u64 va, u8 len)
 
 void mmu_store(cpu_t *cpu, u64 va, u8 len, u64 val)
 {
-    if ((va & PAGE_MASK) + len <= PAGE_SIZE) {
+    u64 off = va & PAGE_MASK;
+    if (off + len <= PAGE_SIZE) {
+        u8 *hp = mmu_host(cpu, va, MMU_STORE);
+        if (hp) {
+            memcpy(hp + off, &val, len);
+            return;
+        }
         u64 pa = mmu_va2pa(cpu, va, MMU_STORE);
         if (!cpu->trapped) bus_write(pa, len, val);
         return;
     }
 
-    u64 n1  = PAGE_SIZE - (va & PAGE_MASK);
+    u64 n1  = PAGE_SIZE - off;
     u64 pa1 = mmu_va2pa(cpu, va, MMU_STORE);
     if (cpu->trapped) return;
     u64 pa2 = mmu_va2pa(cpu, va + n1, MMU_STORE);
