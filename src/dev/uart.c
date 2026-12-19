@@ -104,7 +104,7 @@ void uart_init(void)
 void uart_tick(void)
 {
     static unsigned cnt;
-    if (rx_valid || (++cnt & 0x3ff) != 0) return;
+    if (rx_valid || (++cnt & 0xf) != 0) return;
 
     struct pollfd pfd = {.fd = STDIN_FILENO, .events = POLLIN};
     if (poll(&pfd, 1, 0) > 0 && read(STDIN_FILENO, &rx_byte, 1) == 1) {

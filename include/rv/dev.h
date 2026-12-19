@@ -18,15 +18,17 @@
 #define UART_IRQ    10
 
 // clang-format off
-void clint_init     (void);
-void clint_tick     (cpu_t *cpu);
+void clint_init      (void);
+void clint_bind_cycle(const u64 *cycle);
+u64  clint_next_event(void);
+void clint_tick      (cpu_t *cpu);
 
-void plic_init      (void);
-void plic_tick      (cpu_t *cpu);
-void plic_set_irq   (u32 irq, bool level);
+void plic_init       (void);
+void plic_tick       (cpu_t *cpu);
+void plic_set_irq    (u32 irq, bool level);
 
-void uart_init      (void);
-void uart_tick      (void);
+void uart_init       (void);
+void uart_tick       (void);
 
-void virtio_blk_init(const char *path);
+void virtio_blk_init (const char *path);
 // clang-format on
