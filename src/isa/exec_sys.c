@@ -24,6 +24,17 @@ u64 exec_sys(cpu_t *cpu, const inst_t *in, u64 next_pc)
         return cpu->trapped ? cpu->pc : next_pc;
     }
 
+    // SFENCE.VMA (ignore rs1/rs2)
+    if ((raw & 0xFE007FFFu) == 0x12000073u) {
+        if (cpu->priv == PRIV_U || (cpu->priv == PRIV_S && BITS(CSR_R(cpu, C_MSTATUS), F_TVM)))
+            trap_raise(cpu, EXC_ILLEGAL_INST, raw);
+        else {
+            mmu_flush_tlb();
+            isa_icache_flush();
+        }
+        return cpu->trapped ? cpu->pc : next_pc;
+    }
+
     switch (raw) {
     // ECALL
     MATCH(0x00000073, trap_raise(cpu, EXC_ECALL_BASE + cpu->priv, 0));
@@ -40,14 +51,6 @@ u64 exec_sys(cpu_t *cpu, const inst_t *in, u64 next_pc)
     // WFI
     MATCH(0x10500073,
           if (cpu->priv < PRIV_M && BITS(CSR_R(cpu, C_MSTATUS), F_TW)) trap_raise(cpu, EXC_ILLEGAL_INST, raw));
-    // SFENCE.VMA
-    MATCH(0x12000073,
-          if (cpu->priv == PRIV_U || (cpu->priv == PRIV_S && BITS(CSR_R(cpu, C_MSTATUS), F_TVM)))
-              trap_raise(cpu, EXC_ILLEGAL_INST, raw);
-          else {
-              mmu_flush_tlb();
-              isa_icache_flush();
-          });
     DEFAULT(trap_raise(cpu, EXC_ILLEGAL_INST, raw));
     }
 
