@@ -23,19 +23,16 @@ void cpu_reset(cpu_t *cpu, u64 reset_pc)
 void cpu_step(cpu_t *cpu)
 {
     cpu->trapped = false;
-    cpu->cycle++;
     clint_tick(cpu);
     uart_tick();
     plic_tick(cpu);
 
-    if (trap_check_interrupt(cpu)) return;
-
-    u64 next_pc = isa_step(cpu);
-
-    if (!cpu->trapped) {
-        cpu->instret++;
-        cpu->pc = next_pc;
+    if (trap_check_interrupt(cpu)) {
+        cpu->cycle++;
+        return;
     }
+
+    isa_run(cpu, 1);
 }
 
 void cpu_run(cpu_t *cpu, u64 count)
@@ -55,14 +52,7 @@ void cpu_run(cpu_t *cpu, u64 count)
         if (slice > count) slice = count;
         count -= slice;
 
-        while (slice--) {
-            cpu->trapped = false;
-            cpu->cycle++;
-            u64 next_pc = isa_step(cpu);
-            if (!cpu->trapped) {
-                cpu->instret++;
-                cpu->pc = next_pc;
-            }
-        }
+        while (slice)
+            slice -= isa_run(cpu, slice);
     }
 }
