@@ -6,10 +6,8 @@
       "-Wextra",
       "-std=gnu11",
       "-Iinclude",
-      "-O0",
-      "-g3",
-      "-DDEBUG",
-      "-fsanitize=address,undefined",
+      "-O3",
+      "-DNDEBUG",
       "-c",
       "-o",
       "build/core/cpu.o",
@@ -26,10 +24,242 @@
       "-Wextra",
       "-std=gnu11",
       "-Iinclude",
-      "-O0",
-      "-g3",
-      "-DDEBUG",
-      "-fsanitize=address,undefined",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/core/csr.o",
+      "src/core/csr.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/core/csr.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/core/csr.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/core/mmu.o",
+      "src/core/mmu.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/core/mmu.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/core/mmu.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/core/trap.o",
+      "src/core/trap.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/core/trap.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/core/trap.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/dev/clint.o",
+      "src/dev/clint.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/dev/clint.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/dev/clint.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/dev/plic.o",
+      "src/dev/plic.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/dev/plic.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/dev/plic.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/dev/uart.o",
+      "src/dev/uart.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/dev/uart.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/dev/uart.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/dev/virtio_blk.o",
+      "src/dev/virtio_blk.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/dev/virtio_blk.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/dev/virtio_blk.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/isa/decode_16.o",
+      "src/isa/decode_16.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/isa/decode_16.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/isa/decode_16.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/isa/decode_32.o",
+      "src/isa/decode_32.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/isa/decode_32.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/isa/decode_32.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/isa/exec.o",
+      "src/isa/exec.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/isa/exec.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/isa/exec.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/isa/exec_a.o",
+      "src/isa/exec_a.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/isa/exec_a.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/isa/exec_a.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/isa/exec_m.o",
+      "src/isa/exec_m.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/isa/exec_m.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/isa/exec_m.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/isa/exec_sys.o",
+      "src/isa/exec_sys.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/isa/exec_sys.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/isa/exec_sys.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
       "-c",
       "-o",
       "build/isa/isa.o",
@@ -46,70 +276,8 @@
       "-Wextra",
       "-std=gnu11",
       "-Iinclude",
-      "-O0",
-      "-g3",
-      "-DDEBUG",
-      "-fsanitize=address,undefined",
-      "-c",
-      "-o",
-      "build/isa/isa_i.o",
-      "src/isa/isa_i.c"
-    ],
-    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
-    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/isa/isa_i.c",
-    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/isa/isa_i.o"
-  },
-  {
-    "arguments": [
-      "/usr/bin/cc",
-      "-Wall",
-      "-Wextra",
-      "-std=gnu11",
-      "-Iinclude",
-      "-O0",
-      "-g3",
-      "-DDEBUG",
-      "-fsanitize=address,undefined",
-      "-c",
-      "-o",
-      "build/isa/isa_m.o",
-      "src/isa/isa_m.c"
-    ],
-    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
-    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/isa/isa_m.c",
-    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/isa/isa_m.o"
-  },
-  {
-    "arguments": [
-      "/usr/bin/cc",
-      "-Wall",
-      "-Wextra",
-      "-std=gnu11",
-      "-Iinclude",
-      "-O0",
-      "-g3",
-      "-DDEBUG",
-      "-fsanitize=address,undefined",
-      "-c",
-      "-o",
-      "build/mem/ram.o",
-      "src/mem/ram.c"
-    ],
-    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
-    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/mem/ram.c",
-    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/mem/ram.o"
-  },
-  {
-    "arguments": [
-      "/usr/bin/cc",
-      "-Wall",
-      "-Wextra",
-      "-std=gnu11",
-      "-Iinclude",
-      "-O0",
-      "-g3",
-      "-DDEBUG",
-      "-fsanitize=address,undefined",
+      "-O3",
+      "-DNDEBUG",
       "-c",
       "-o",
       "build/main.o",
@@ -118,5 +286,59 @@
     "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
     "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/main.c",
     "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/main.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/mem/bus.o",
+      "src/mem/bus.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/mem/bus.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/mem/bus.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/platform/bin.o",
+      "src/platform/bin.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/platform/bin.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/platform/bin.o"
+  },
+  {
+    "arguments": [
+      "/usr/bin/cc",
+      "-Wall",
+      "-Wextra",
+      "-std=gnu11",
+      "-Iinclude",
+      "-O3",
+      "-DNDEBUG",
+      "-c",
+      "-o",
+      "build/platform/elf.o",
+      "src/platform/elf.c"
+    ],
+    "directory": "/home/Ylin/Arche-RV/arche-rv-iss",
+    "file": "/home/Ylin/Arche-RV/arche-rv-iss/src/platform/elf.c",
+    "output": "/home/Ylin/Arche-RV/arche-rv-iss/build/platform/elf.o"
   }
 ]
