@@ -7,7 +7,7 @@
 [![C](https://img.shields.io/badge/C-gnu11-00599C?style=flat-square)](makefile)
 [![ISA](https://img.shields.io/badge/ISA-RV64IMACSU%20%2B%20Sv39-2ea44f?style=flat-square)](#features)
 [![Tests](https://img.shields.io/badge/tests-115%2F115-2ea44f?style=flat-square)](#quick-start)
-[![CoreMark](https://img.shields.io/badge/CoreMark-293%20MIPS-blue?style=flat-square)](#performance)
+[![CoreMark](https://img.shields.io/badge/CoreMark-454%20MIPS-blue?style=flat-square)](#performance)
 [![OS](https://img.shields.io/badge/boots-xv6--riscv-orange?style=flat-square)](#boot-xv6-riscv)
 
 </div>
@@ -26,8 +26,8 @@ $ ls
 ## Highlights
 
 - **Boots Real OS**: Runs unmodified [`mit-pdos/xv6-riscv`](https://github.com/mit-pdos/xv6-riscv) straight to an interactive shell.
-- **Fast Without a JIT**: Pure C11 interpreter reaching **~293 MIPS** on CoreMark and **~300 MIPS** on Dhrystone via decoded ICache, host-pointer Sv39 TLB, and event-driven batch execution.
-- **Small & Self-Contained**: ~2.2K lines of readable C, zero external runtime dependencies, built for clarity and study.
+- **Fast Without a JIT**: Pure C11 interpreter reaching **~454 MIPS** on CoreMark and **~378 MIPS** on Dhrystone via a decoded basic-block cache, host-pointer Sv39 TLB, and event-driven batch execution.
+- **Small & Self-Contained**: ~2.3K lines of readable C, zero external runtime dependencies, built for clarity and study.
 - **Verified**: Passes **115/115** tests (`riscv-tests` `rv64ui/um/ua/uc/mi/si` + peripheral `dev-tests`).
 
 ## Features
@@ -35,23 +35,23 @@ $ ls
 | Category | Support |
 | :--- | :--- |
 | **ISA** | `RV64I` · `M` · `A` · `C` · `Zicsr` · `Zifencei` |
-| **Privileged** | `M / S / U` modes · trap delegation · vectored traps · `mstatus` control bits |
+| **Privileged** | `M / S / U` modes · `Sstc` (`stimecmp`) · trap delegation · vectored traps · `mstatus` control bits |
 | **Virtual Memory** | Sv39 3-level walk · 2 MiB / 1 GiB superpages · A/D bits · cross-page access |
 | **Peripherals** | QEMU `virt`-compatible **CLINT** · **PLIC** · **UART 16550** · **VirtIO-blk v2** |
 | **Loader** | Native ELF64 and raw binary images |
 
 ## Performance
 
-Measured on the default Release build (`-O3 -flto`) via `make bench`:
+Measured on Release builds (`-O3 -flto`) via `make bench`:
 
-| Benchmark | Instructions | Time | Throughput |
+| Benchmark | Instructions | `gcc 14` (default) | `clang 19` |
 | :--- | ---: | ---: | ---: |
-| **CoreMark 1.0** (`500` iters) | `179,511,349` | `0.61s` | **~293 MIPS** |
-| **Dhrystone 2.1** (`250,000` runs) | `94,750,023` | `0.32s` | **~300 MIPS** |
+| **CoreMark 1.0** (`500` iters) | `179,511,349` | `0.39s` (**~454 MIPS**) | `0.46s` (**~387 MIPS**) |
+| **Dhrystone 2.1** (`250,000` runs) | `94,750,023` | `0.25s` (**~378 MIPS**) | `0.32s` (**~299 MIPS**) |
 
 ## Quick Start
 
-Requires `gcc` (`gnu11`). Running tests, benchmarks, or guest builds additionally requires `riscv64-linux-gnu-gcc` and `readelf`.
+Requires `gcc` or `clang` (`gnu11`). Running tests, benchmarks, or guest builds additionally requires `riscv64-linux-gnu-gcc` and `readelf`.
 
 ```sh
 make                 # Build Release (-O3 -flto)
