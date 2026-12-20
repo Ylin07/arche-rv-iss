@@ -13,7 +13,7 @@ else
     LDFLAGS += -O3 -flto
 endif
 
-SRCS         := $(shell find src -type f -name '*.c')
+SRCS         := $(sort $(shell find src -type f -name '*.c'))
 OBJS         := $(patsubst src/%.c,$(BUILD)/%.o,$(SRCS))
 FORMAT_FILES := $(shell find include src -type f \( -name '*.c' -o -name '*.h' \))
 

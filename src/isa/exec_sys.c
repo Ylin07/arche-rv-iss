@@ -30,7 +30,7 @@ u64 exec_sys(cpu_t *cpu, const inst_t *in, u64 next_pc)
             trap_raise(cpu, EXC_ILLEGAL_INST, raw);
         else {
             mmu_flush_tlb();
-            isa_icache_flush();
+            isa_block_flush();
         }
         return cpu->trapped ? cpu->pc : next_pc;
     }
