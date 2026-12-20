@@ -168,7 +168,17 @@ inst_t decode_32(u32 inst)
           in.imm = (u64)IMM_I);
     MATCH(0x63, decode_branch(&in, inst));
     MATCH(0x03, decode_load(&in, inst));
+    MATCH(0x07,
+          if (F3 == 2 || F3 == 3) {
+              in.op  = (F3 == 2) ? OP_FLW : OP_FLD;
+              in.imm = (u64)IMM_I;
+          });
     MATCH(0x23, decode_store(&in, inst));
+    MATCH(0x27,
+          if (F3 == 2 || F3 == 3) {
+              in.op  = (F3 == 2) ? OP_FSW : OP_FSD;
+              in.imm = (u64)IMM_S;
+          });
     MATCH(0x13, decode_op_imm(&in, inst));
     MATCH(0x1B, decode_op_imm32(&in, inst));
     MATCH(0x33, decode_op(&in, inst));

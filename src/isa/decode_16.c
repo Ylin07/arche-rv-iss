@@ -43,10 +43,14 @@ static inst_t decode_c0(u16 inst)
     switch (F3) {
     // C.ADDI4SPN
     MATCH(0, return IMM_4SPN ? make_c(OP_ADDI, RS2P, 2, 0, IMM_4SPN) : make_illegal(inst));
+    // C.FLD
+    MATCH(1, return make_c(OP_FLD, RS2P, RS1P, 0, IMM_LD));
     // C.LW
     MATCH(2, return make_c(OP_LW, RS2P, RS1P, 0, IMM_LW));
     // C.LD
     MATCH(3, return make_c(OP_LD, RS2P, RS1P, 0, IMM_LD));
+    // C.FSD
+    MATCH(5, return make_c(OP_FSD, 0, RS1P, RS2P, IMM_LD));
     // C.SW
     MATCH(6, return make_c(OP_SW, 0, RS1P, RS2P, IMM_LW));
     // C.SD
@@ -131,12 +135,16 @@ static inst_t decode_c2(u16 inst)
     switch (F3) {
     // C.SLLI
     MATCH(0, return make_c(OP_SLLI, RD_I, RD_I, 0, SHAMT));
+    // C.FLDSP
+    MATCH(1, return make_c(OP_FLD, RD_I, 2, 0, IMM_LDSP));
     // C.LWSP
     MATCH(2, return RD_I ? make_c(OP_LW, RD_I, 2, 0, IMM_LWSP) : make_illegal(inst));
     // C.LDSP
     MATCH(3, return RD_I ? make_c(OP_LD, RD_I, 2, 0, IMM_LDSP) : make_illegal(inst));
     // C.JR / C.MV / C.EBREAK / C.JALR / C.ADD
     MATCH(4, return decode_c2_cr(inst));
+    // C.FSDSP
+    MATCH(5, return make_c(OP_FSD, 0, 2, RS2_I, IMM_SDSP));
     // C.SWSP
     MATCH(6, return make_c(OP_SW, 0, 2, RS2_I, IMM_SWSP));
     // C.SDSP

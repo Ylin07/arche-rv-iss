@@ -5,6 +5,10 @@
 #include "rv/types.h"
 
 enum {
+    C_FFLAGS = 0x001,
+    C_FRM    = 0x002,
+    C_FCSR   = 0x003,
+
     C_CYCLE   = 0xC00,
     C_TIME    = 0xC01,
     C_INSTRET = 0xC02,
@@ -43,13 +47,35 @@ enum {
 
 #define MSTATUS_XL_MASK ((3ULL << 32) | (3ULL << 34))
 #define MSTATUS_XL_VAL  ((2ULL << 32) | (2ULL << 34))
-#define SSTATUS_MASK \
-    ((1ULL << 1) | (1ULL << 5) | (1ULL << 8) | (3ULL << 13) | (3ULL << 15) | (1ULL << 18) | (1ULL << 19) | (3ULL << 32))
+#define SSTATUS_MASK                                                                                       \
+    ((1ULL << 1) | (1ULL << 5) | (1ULL << 8) | (3ULL << 13) | (3ULL << 15) | (1ULL << 18) | (1ULL << 19) | \
+     (3ULL << 32) | (1ULL << 63))
 
 #define MENVCFG_STCE (1ULL << 63)
 
 #define SIE_MASK     ((1ULL << 1) | (1ULL << 5) | (1ULL << 9))
 #define SIP_MASK     SIE_MASK
+
+// Field in SSTATUS / MSTATUS
+#define F_SIE  1, 1
+#define F_MIE  3, 3
+#define F_SPIE 5, 5
+#define F_MPIE 7, 7
+#define F_SPP  8, 8
+#define F_MPP  12, 11
+#define F_FS   14, 13
+#define F_MPRV 17, 17
+#define F_SUM  18, 18
+#define F_MXR  19, 19
+#define F_TVM  20, 20
+#define F_TW   21, 21
+#define F_TSR  22, 22
+#define F_SD   63, 63
+
+enum {
+    FS_OFF   = 0,
+    FS_DIRTY = 3,
+};
 
 static inline u16 csr_alias(u16 csr, u64 *mask)
 {
@@ -77,10 +103,16 @@ static inline u64 csr_read(const cpu_t *cpu, u16 csr)
     case C_MISA:     return MISA_VAL;
     case C_TDATA1:   return 0;
     case C_MHARTID:  return cpu->hartid;
+    case C_FFLAGS:   return cpu->csrs[C_FCSR] & 0x1f;
+    case C_FRM:      return (cpu->csrs[C_FCSR] >> 5) & 0x7;
+    case C_FCSR:     return cpu->csrs[C_FCSR] & 0xff;
     }
 
     u64 val = cpu->csrs[target];
-    if (target == C_MSTATUS) val = (val & ~MSTATUS_XL_MASK) | MSTATUS_XL_VAL;
+    if (target == C_MSTATUS) {
+        val = (val & ~MSTATUS_XL_MASK) | MSTATUS_XL_VAL;
+        val = BITS_SET(val, F_SD, BITS(val, F_FS) == FS_DIRTY);
+    }
     return val & mask;
 }
 
@@ -95,24 +127,23 @@ static inline void csr_write(cpu_t *cpu, u16 csr, u64 val)
         cpu->instret = val - 1;
         return;
     }
+    if (csr >= C_FFLAGS && csr <= C_FCSR) {
+        u64 fcsr = cpu->csrs[C_FCSR];
+        if (csr == C_FFLAGS)
+            fcsr = (fcsr & ~0x1fULL) | (val & 0x1fULL);
+        else if (csr == C_FRM)
+            fcsr = (fcsr & ~0xe0ULL) | ((val & 0x7ULL) << 5);
+        else
+            fcsr = val & 0xffULL;
+        cpu->csrs[C_FCSR]    = fcsr;
+        cpu->csrs[C_MSTATUS] = BITS_SET(cpu->csrs[C_MSTATUS], F_FS, FS_DIRTY);
+        return;
+    }
+
     u64 mask;
     u16 target        = csr_alias(csr, &mask);
     cpu->csrs[target] = (cpu->csrs[target] & ~mask) | (val & mask);
 }
-
-// Field in SSTATUS / MSTATUS
-#define F_SIE  1, 1
-#define F_MIE  3, 3
-#define F_SPIE 5, 5
-#define F_MPIE 7, 7
-#define F_SPP  8, 8
-#define F_MPP  12, 11
-#define F_MPRV 17, 17
-#define F_SUM  18, 18
-#define F_MXR  19, 19
-#define F_TVM  20, 20
-#define F_TW   21, 21
-#define F_TSR  22, 22
 
 // Fields and modes in SATP
 #define F_SATP_MODE 63, 60

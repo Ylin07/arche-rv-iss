@@ -20,6 +20,7 @@ typedef enum {
     OP_BEQ, OP_BNE, OP_BLT, OP_BGE, OP_BLTU, OP_BGEU,
     OP_LB, OP_LH, OP_LW, OP_LD, OP_LBU, OP_LHU, OP_LWU,
     OP_SB, OP_SH, OP_SW, OP_SD,
+    OP_FLW, OP_FLD, OP_FSW, OP_FSD,
     OP_ADDI, OP_SLLI, OP_SLTI, OP_SLTIU, OP_XORI, OP_SRLI, OP_SRAI, OP_ORI, OP_ANDI,
     OP_ADDIW, OP_SLLIW, OP_SRLIW, OP_SRAIW,
     OP_ADD, OP_SUB, OP_SLL, OP_SLT, OP_SLTU, OP_XOR, OP_SRL, OP_SRA, OP_OR, OP_AND,
@@ -43,5 +44,6 @@ inst_t decode_16(u16 inst);
 u64    exec_inst(cpu_t *cpu, const inst_t *in);
 void   exec_m   (cpu_t *cpu, const inst_t *in);
 void   exec_a   (cpu_t *cpu, const inst_t *in);
+void   exec_f   (cpu_t *cpu, const inst_t *in);
 u64    exec_sys (cpu_t *cpu, const inst_t *in, u64 next_pc);
 // clang-format on

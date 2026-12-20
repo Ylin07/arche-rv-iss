@@ -12,6 +12,7 @@ typedef enum {
 typedef struct cpu {
     u64    pc;
     u64    regs[32];
+    u64    fregs[32];
     u64    csrs[4096];
     u64    hartid;
     u64    cycle;
