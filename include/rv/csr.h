@@ -17,6 +17,7 @@ enum {
     C_SCAUSE   = 0x142,
     C_STVAL    = 0x143,
     C_SIP      = 0x144,
+    C_STIMECMP = 0x14D,
     C_SATP     = 0x180,
 
     C_MSTATUS  = 0x300,
@@ -25,6 +26,7 @@ enum {
     C_MIDELEG  = 0x303,
     C_MIE      = 0x304,
     C_MTVEC    = 0x305,
+    C_MENVCFG  = 0x30A,
     C_MSCRATCH = 0x340,
     C_MEPC     = 0x341,
     C_MCAUSE   = 0x342,
@@ -44,8 +46,10 @@ enum {
 #define SSTATUS_MASK \
     ((1ULL << 1) | (1ULL << 5) | (1ULL << 8) | (3ULL << 13) | (3ULL << 15) | (1ULL << 18) | (1ULL << 19) | (3ULL << 32))
 
-#define SIE_MASK ((1ULL << 1) | (1ULL << 5) | (1ULL << 9))
-#define SIP_MASK SIE_MASK
+#define MENVCFG_STCE (1ULL << 63)
+
+#define SIE_MASK     ((1ULL << 1) | (1ULL << 5) | (1ULL << 9))
+#define SIP_MASK     SIE_MASK
 
 static inline u16 csr_alias(u16 csr, u64 *mask)
 {
