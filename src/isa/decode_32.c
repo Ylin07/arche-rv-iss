@@ -139,6 +139,39 @@ static void decode_amo(inst_t *in, u32 inst)
     in->sub = (u8)F5;
 }
 
+static void decode_fma(inst_t *in, u32 inst)
+{
+    u64 fmt = BITS(inst, 26, 25);
+    if (fmt > 1) return;
+    in->sub = (u8)F5; // rs3
+    in->imm = F3;     // rm
+
+    switch (BITS(inst, 6, 0)) {
+    MATCH(0x43, in->op = fmt ? OP_FMADD_D : OP_FMADD_S);
+    MATCH(0x47, in->op = fmt ? OP_FMSUB_D : OP_FMSUB_S);
+    MATCH(0x4B, in->op = fmt ? OP_FNMSUB_D : OP_FNMSUB_S);
+    MATCH(0x4F, in->op = fmt ? OP_FNMADD_D : OP_FNMADD_S);
+    DEFAULT((void)0);
+    }
+}
+
+static void decode_fp(inst_t *in, u32 inst)
+{
+    u64 fmt = BITS(inst, 26, 25);
+    if (fmt > 1) return;
+    in->sub = (u8)F3; // rm
+
+    switch (F5) {
+    MATCH(0x00, in->op = fmt ? OP_FADD_D : OP_FADD_S);
+    MATCH(0x01, in->op = fmt ? OP_FSUB_D : OP_FSUB_S);
+    MATCH(0x02, in->op = fmt ? OP_FMUL_D : OP_FMUL_S);
+    MATCH(0x03, in->op = fmt ? OP_FDIV_D : OP_FDIV_S);
+    MATCH(0x0B,
+          if (RS2_I == 0) in->op = fmt ? OP_FSQRT_D : OP_FSQRT_S);
+    DEFAULT((void)0);
+    }
+}
+
 static void decode_sys(inst_t *in, u32 inst)
 {
     in->sub = (u8)F3;
@@ -174,6 +207,11 @@ inst_t decode_32(u32 inst)
               in.imm = (u64)IMM_I;
           });
     MATCH(0x23, decode_store(&in, inst));
+    MATCH(0x43, decode_fma(&in, inst));
+    MATCH(0x47, decode_fma(&in, inst));
+    MATCH(0x4B, decode_fma(&in, inst));
+    MATCH(0x4F, decode_fma(&in, inst));
+    MATCH(0x53, decode_fp(&in, inst));
     MATCH(0x27,
           if (F3 == 2 || F3 == 3) {
               in.op  = (F3 == 2) ? OP_FSW : OP_FSD;

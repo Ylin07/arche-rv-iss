@@ -32,6 +32,11 @@ u64 exec_inst(cpu_t *cpu, const inst_t *in)
 {
     u64 next_pc = cpu->pc + in->len;
 
+    if (in->op >= OP_FLW && in->op <= OP_FSQRT_D) {
+        exec_f(cpu, in);
+        return cpu->trapped ? cpu->pc : next_pc;
+    }
+
     switch (in->op) {
     // UPPER / JUMP
     MATCH(OP_LUI, SET_RD(IMM));
@@ -97,10 +102,6 @@ u64 exec_inst(cpu_t *cpu, const inst_t *in)
     MATCH(OP_MW, exec_m(cpu, in));
     MATCH(OP_AMO_W, exec_a(cpu, in));
     MATCH(OP_AMO_D, exec_a(cpu, in));
-    MATCH(OP_FLW, exec_f(cpu, in));
-    MATCH(OP_FLD, exec_f(cpu, in));
-    MATCH(OP_FSW, exec_f(cpu, in));
-    MATCH(OP_FSD, exec_f(cpu, in));
     MATCH(OP_SYS, next_pc = exec_sys(cpu, in, next_pc));
     MATCH(OP_CSR, next_pc = exec_sys(cpu, in, next_pc));
     MATCH(OP_FENCE, (void)0);

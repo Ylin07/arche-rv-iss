@@ -23,7 +23,7 @@ all: $(BUILD)/$(TARGET)
 
 $(BUILD)/$(TARGET): $(OBJS)
 	@echo "[LD] $@"
-	@$(CC) $(LDFLAGS) $^ -o $@
+	@$(CC) $(LDFLAGS) $^ -lm -o $@
 
 $(BUILD)/%.o: src/%.c
 	@mkdir -p $(dir $@)
