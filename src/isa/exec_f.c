@@ -259,7 +259,7 @@ static void do_cvt_from_int(cpu_t *cpu, const inst_t *in)
     f_write(cpu, in->rd, res, fp_flags(fetestexcept(FE_ALL_EXCEPT)));
 }
 
-void exec_f(cpu_t *cpu, const inst_t *in)
+__attribute__((noinline)) void exec_f(cpu_t *cpu, const inst_t *in)
 {
     if (BITS(CSR_R(cpu, C_MSTATUS), F_FS) == FS_OFF) {
         trap_raise(cpu, EXC_ILLEGAL_INST, 0);

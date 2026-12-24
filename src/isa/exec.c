@@ -28,7 +28,13 @@ static inline u64 do_jmp(cpu_t *cpu, u8 rd, u64 target, u64 next_pc)
     return target;
 }
 
-u64 exec_inst(cpu_t *cpu, const inst_t *in)
+#ifdef NDEBUG
+#define HOT_INLINE __attribute__((always_inline)) inline
+#else
+#define HOT_INLINE
+#endif
+
+HOT_INLINE u64 exec_inst(cpu_t *cpu, const inst_t *in)
 {
     u64 next_pc = cpu->pc + in->len;
 
