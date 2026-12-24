@@ -1,5 +1,5 @@
 RV_ROOT   := test/riscv-tests
-RV_GROUPS ?= rv64ui rv64um rv64ua rv64uc rv64mi rv64si
+RV_GROUPS ?= rv64ui rv64um rv64ua rv64uc rv64uf rv64ud rv64mi rv64si
 RV_ELFS   := $(patsubst $(RV_ROOT)/isa/%.S,$(BUILD)/tests/riscv/%.elf,\
                  $(foreach g,$(RV_GROUPS),$(wildcard $(RV_ROOT)/isa/$(g)/*.S)))
 
