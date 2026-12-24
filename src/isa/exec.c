@@ -32,7 +32,7 @@ u64 exec_inst(cpu_t *cpu, const inst_t *in)
 {
     u64 next_pc = cpu->pc + in->len;
 
-    if (in->op >= OP_FLW && in->op <= OP_FSQRT_D) {
+    if (in->op >= OP_FLW && in->op <= OP_FCVT_IF) {
         exec_f(cpu, in);
         return cpu->trapped ? cpu->pc : next_pc;
     }

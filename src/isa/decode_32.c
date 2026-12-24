@@ -159,15 +159,46 @@ static void decode_fp(inst_t *in, u32 inst)
 {
     u64 fmt = BITS(inst, 26, 25);
     if (fmt > 1) return;
-    in->sub = (u8)F3; // rm
+    in->sub = (u8)F3; // rm / funct3
 
     switch (F5) {
     MATCH(0x00, in->op = fmt ? OP_FADD_D : OP_FADD_S);
     MATCH(0x01, in->op = fmt ? OP_FSUB_D : OP_FSUB_S);
     MATCH(0x02, in->op = fmt ? OP_FMUL_D : OP_FMUL_S);
     MATCH(0x03, in->op = fmt ? OP_FDIV_D : OP_FDIV_S);
+    MATCH(0x04,
+          if (F3 <= 2) in->op = fmt ? OP_FSGNJ_D : OP_FSGNJ_S);
+    MATCH(0x05,
+          if (F3 <= 1) in->op = fmt ? OP_FMINMAX_D : OP_FMINMAX_S);
+    MATCH(0x08,
+          if (RS2_I == (fmt ? 0 : 1)) {
+              in->op  = OP_FCVT_FF;
+              in->imm = fmt; // 0: S.D, 1: D.S
+          });
     MATCH(0x0B,
           if (RS2_I == 0) in->op = fmt ? OP_FSQRT_D : OP_FSQRT_S);
+    MATCH(0x14,
+          if (F3 <= 2) in->op = fmt ? OP_FCMP_D : OP_FCMP_S);
+    MATCH(0x18,
+          if (RS2_I <= 3) {
+              in->op  = OP_FCVT_FI;
+              in->imm = fmt; // 0: from S, 1: from D
+          });
+    MATCH(0x1A,
+          if (RS2_I <= 3) {
+              in->op  = OP_FCVT_IF;
+              in->imm = fmt; // 0: to S, 1: to D
+          });
+    MATCH(0x1C,
+          if (RS2_I == 0 && F3 <= 1) {
+              in->op  = F3 ? OP_FCLASS : OP_FMV_X_F;
+              in->imm = fmt;
+          });
+    MATCH(0x1E,
+          if (RS2_I == 0 && F3 == 0) {
+              in->op  = OP_FMV_F_X;
+              in->imm = fmt;
+          });
     DEFAULT((void)0);
     }
 }
