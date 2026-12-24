@@ -5,9 +5,9 @@
 **A minimal, fast, pure-C11 RISC-V 64-bit full-system emulator**
 
 [![C](https://img.shields.io/badge/C-gnu11-00599C?style=flat-square)](makefile)
-[![ISA](https://img.shields.io/badge/ISA-RV64IMACSU%20%2B%20Sv39-2ea44f?style=flat-square)](#features)
-[![Tests](https://img.shields.io/badge/tests-115%2F115-2ea44f?style=flat-square)](#quick-start)
-[![CoreMark](https://img.shields.io/badge/CoreMark-454%20MIPS-blue?style=flat-square)](#performance)
+[![ISA](https://img.shields.io/badge/ISA-RV64GC%20%2B%20Sv39-2ea44f?style=flat-square)](#features)
+[![Tests](https://img.shields.io/badge/tests-138%2F138-2ea44f?style=flat-square)](#quick-start)
+[![CoreMark](https://img.shields.io/badge/CoreMark-480%20MIPS-blue?style=flat-square)](#performance)
 [![OS](https://img.shields.io/badge/boots-xv6--riscv-orange?style=flat-square)](#boot-xv6-riscv)
 
 </div>
@@ -26,15 +26,15 @@ $ ls
 ## Highlights
 
 - **Boots Real OS**: Runs unmodified [`mit-pdos/xv6-riscv`](https://github.com/mit-pdos/xv6-riscv) straight to an interactive shell.
-- **Fast Without a JIT**: Pure C11 interpreter reaching **~454 MIPS** on CoreMark and **~378 MIPS** on Dhrystone via a decoded basic-block cache, host-pointer Sv39 TLB, and event-driven batch execution.
-- **Small & Self-Contained**: ~2.3K lines of readable C, zero external runtime dependencies, built for clarity and study.
-- **Verified**: Passes **115/115** tests (`riscv-tests` `rv64ui/um/ua/uc/mi/si` + peripheral `dev-tests`).
+- **Fast Without a JIT**: Pure C11 interpreter reaching **~480 MIPS** on CoreMark and **~405 MIPS** on Dhrystone via a decoded basic-block cache, host-pointer Sv39 TLB, and event-driven batch execution.
+- **Small & Self-Contained**: ~2.8K lines of readable C, zero external runtime dependencies, built for clarity and study.
+- **Verified**: Passes **138/138** tests (`riscv-tests` `rv64ui/um/ua/uc/uf/ud/mi/si` + peripheral `dev-tests`).
 
 ## Features
 
 | Category | Support |
 | :--- | :--- |
-| **ISA** | `RV64I` · `M` · `A` · `C` · `Zicsr` · `Zifencei` |
+| **ISA** | `RV64I` · `M` · `A` · `F` · `D` · `C` · `Zicsr` · `Zifencei` |
 | **Privileged** | `M / S / U` modes · `Sstc` (`stimecmp`) · trap delegation · vectored traps · `mstatus` control bits |
 | **Virtual Memory** | Sv39 3-level walk · 2 MiB / 1 GiB superpages · A/D bits · cross-page access |
 | **Peripherals** | QEMU `virt`-compatible **CLINT** · **PLIC** · **UART 16550** · **VirtIO-blk v2** |
@@ -46,8 +46,8 @@ Measured on Release builds (`-O3 -flto`) via `make bench`:
 
 | Benchmark | Instructions | `gcc 14` (default) | `clang 19` |
 | :--- | ---: | ---: | ---: |
-| **CoreMark 1.0** (`500` iters) | `179,511,349` | `0.39s` (**~454 MIPS**) | `0.46s` (**~387 MIPS**) |
-| **Dhrystone 2.1** (`250,000` runs) | `94,750,023` | `0.25s` (**~378 MIPS**) | `0.32s` (**~299 MIPS**) |
+| **CoreMark 1.0** (`500` iters) | `179,511,349` | `0.37s` (**~480 MIPS**) | `0.55s` (**~325 MIPS**) |
+| **Dhrystone 2.1** (`250,000` runs) | `94,750,023` | `0.23s` (**~405 MIPS**) | `0.38s` (**~246 MIPS**) |
 
 ## Quick Start
 
@@ -56,7 +56,7 @@ Requires `gcc` or `clang` (`gnu11`). Running tests, benchmarks, or guest builds 
 ```sh
 make                 # Build Release (-O3 -flto)
 make DEBUG=1         # Build Debug (ASan + UBSan)
-make test            # Run 115 tests (riscv-tests + dev-tests)
+make test            # Run 138 tests (riscv-tests + dev-tests)
 make bench           # Run CoreMark + Dhrystone
 ```
 
