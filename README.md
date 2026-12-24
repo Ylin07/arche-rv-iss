@@ -13,7 +13,7 @@
 </div>
 
 ```text
-$ ./build/rviss /path/to/xv6-riscv/kernel/kernel --disk /path/to/xv6-riscv/fs.img
+$ ./build/release/rviss /path/to/xv6-riscv/kernel/kernel --disk /path/to/xv6-riscv/fs.img
 
 xv6 kernel is booting
 
@@ -54,16 +54,16 @@ Measured on Release builds (`-O3 -flto`) via `make bench`:
 Requires `gcc` or `clang` (`gnu11`). Running tests, benchmarks, or guest builds additionally requires `riscv64-linux-gnu-gcc` and `readelf`.
 
 ```sh
-make                 # Build Release (-O3 -flto)
-make DEBUG=1         # Build Debug (ASan + UBSan)
+make                 # Build Release -> build/release/rviss (-O3 -flto)
+make DEBUG=1         # Build Debug -> build/debug/rviss (ASan + UBSan)
 make test            # Run 138 tests (riscv-tests + dev-tests)
 make bench           # Run CoreMark + Dhrystone
 ```
 
 ```sh
-./build/rviss <image.elf>                          # Bare-metal / OS
-./build/rviss <kernel.elf> --disk <fs.img>         # OS with VirtIO disk
-./build/rviss <test.elf> <tohost_addr> [max_steps] # Automated test mode
+./build/release/rviss <image.elf>                          # Bare-metal / OS
+./build/release/rviss <kernel.elf> --disk <fs.img>         # OS with VirtIO disk
+./build/release/rviss <test.elf> <tohost_addr> [max_steps] # Automated test mode
 ```
 
 ### Boot `xv6-riscv`
@@ -72,5 +72,14 @@ make bench           # Run CoreMark + Dhrystone
 make all
 git clone --depth 1 https://github.com/mit-pdos/xv6-riscv.git /tmp/xv6-riscv
 make -C /tmp/xv6-riscv -j4 TOOLPREFIX=riscv64-linux-gnu- kernel/kernel fs.img
-./build/rviss /tmp/xv6-riscv/kernel/kernel --disk /tmp/xv6-riscv/fs.img
+./build/release/rviss /tmp/xv6-riscv/kernel/kernel --disk /tmp/xv6-riscv/fs.img
 ```
+
+## License
+
+This project's own source code (`include/`, `src/`, `test/dev-tests/`) is licensed under the [MIT License](LICENSE).
+
+Third-party code included in `test/` remains under its respective upstream license:
+
+- `test/riscv-tests/`, `test/benchmarks/common/`, and `test/benchmarks/dhrystone/`: BSD-3-Clause — see [`test/riscv-tests/LICENSE`](test/riscv-tests/LICENSE) (`encoding.h`: BSD-3-Clause, Copyright 2023 RISC-V International).
+- `test/benchmarks/coremark/`: Apache-2.0 and EEMBC CoreMark Acceptable Use Agreement — see [`test/benchmarks/coremark/LICENSE.md`](test/benchmarks/coremark/LICENSE.md).

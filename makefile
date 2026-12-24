@@ -1,14 +1,15 @@
 TARGET       ?= rviss
-BUILD        ?= build
 CC           ?= gcc
 RISCV_PREFIX ?= riscv64-linux-gnu-
 DEBUG        ?= 0
 
 CFLAGS := -Wall -Wextra -std=gnu11 -Iinclude
 ifeq ($(DEBUG),1)
+    BUILD   ?= build/debug
     CFLAGS  += -O0 -g3 -DDEBUG -fsanitize=address,undefined
     LDFLAGS += -fsanitize=address,undefined
 else
+    BUILD   ?= build/release
     CFLAGS  += -O3 -DNDEBUG -flto
     LDFLAGS += -O3 -flto
 endif
@@ -44,4 +45,4 @@ format-check:
 	@clang-format --dry-run --Werror $(FORMAT_FILES)
 
 clean:
-	@rm -rf $(BUILD)
+	@rm -rf build
